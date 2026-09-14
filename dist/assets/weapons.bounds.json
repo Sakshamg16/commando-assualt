@@ -1,0 +1,547 @@
+{
+  "image": "weapons-corrected.png",
+  "width": 1536,
+  "height": 1024,
+  "columns": 6,
+  "rows": 4,
+  "alphaThreshold": 25,
+  "coordinateFormat": "bounds and cell are [left,top,right,bottom], right/bottom exclusive. maskRuns are [localY,localX0,localX1] relative to bounds; clip to these horizontal 1px runs if needsMask.",
+  "frames": [
+    [
+      {
+        "name": "combatKnife",
+        "row": 0,
+        "column": 0,
+        "cell": [
+          12,
+          122,
+          253,
+          193
+        ],
+        "bounds": [
+          13,
+          123,
+          252,
+          192
+        ],
+        "footY": 192,
+        "centerX": 132.5,
+        "pixelCount": 8790,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "barreti",
+        "row": 0,
+        "column": 1,
+        "cell": [
+          285,
+          94,
+          453,
+          221
+        ],
+        "bounds": [
+          286,
+          95,
+          452,
+          220
+        ],
+        "footY": 220,
+        "centerX": 369.0,
+        "pixelCount": 10956,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "sg200",
+        "row": 0,
+        "column": 2,
+        "cell": [
+          492,
+          85,
+          745,
+          233
+        ],
+        "bounds": [
+          493,
+          86,
+          744,
+          232
+        ],
+        "footY": 232,
+        "centerX": 618.5,
+        "pixelCount": 14104,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "poncho25",
+        "row": 0,
+        "column": 3,
+        "cell": [
+          752,
+          117,
+          992,
+          217
+        ],
+        "bounds": [
+          753,
+          118,
+          991,
+          216
+        ],
+        "footY": 216,
+        "centerX": 872.0,
+        "pixelCount": 11346,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "naybergNS30",
+        "row": 0,
+        "column": 4,
+        "cell": [
+          1015,
+          90,
+          1263,
+          217
+        ],
+        "bounds": [
+          1016,
+          91,
+          1262,
+          216
+        ],
+        "footY": 216,
+        "centerX": 1139.0,
+        "pixelCount": 16004,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "alxW30",
+        "row": 0,
+        "column": 5,
+        "cell": [
+          1284,
+          89,
+          1523,
+          221
+        ],
+        "bounds": [
+          1285,
+          90,
+          1522,
+          220
+        ],
+        "footY": 220,
+        "centerX": 1403.5,
+        "pixelCount": 17303,
+        "needsMask": false,
+        "componentCount": 1
+      }
+    ],
+    [
+      {
+        "name": "cultCommando",
+        "row": 1,
+        "column": 0,
+        "cell": [
+          49,
+          293,
+          208,
+          479
+        ],
+        "bounds": [
+          50,
+          294,
+          207,
+          478
+        ],
+        "footY": 478,
+        "centerX": 128.5,
+        "pixelCount": 11600,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "stingfire220",
+        "row": 1,
+        "column": 1,
+        "cell": [
+          232,
+          320,
+          489,
+          458
+        ],
+        "bounds": [
+          233,
+          321,
+          488,
+          457
+        ],
+        "footY": 457,
+        "centerX": 360.5,
+        "pixelCount": 15155,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "p25Maisto",
+        "row": 1,
+        "column": 2,
+        "cell": [
+          501,
+          311,
+          763,
+          428
+        ],
+        "bounds": [
+          502,
+          312,
+          762,
+          427
+        ],
+        "footY": 427,
+        "centerX": 632.0,
+        "pixelCount": 14621,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "mc5Defender",
+        "row": 1,
+        "column": 3,
+        "cell": [
+          789,
+          320,
+          966,
+          450
+        ],
+        "bounds": [
+          790,
+          321,
+          965,
+          449
+        ],
+        "footY": 449,
+        "centerX": 877.5,
+        "pixelCount": 12266,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "theCatcher",
+        "row": 1,
+        "column": 4,
+        "cell": [
+          991,
+          318,
+          1287,
+          459
+        ],
+        "bounds": [
+          992,
+          319,
+          1286,
+          458
+        ],
+        "footY": 458,
+        "centerX": 1139.0,
+        "pixelCount": 17439,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "pa4514",
+        "row": 1,
+        "column": 5,
+        "cell": [
+          1292,
+          338,
+          1524,
+          430
+        ],
+        "bounds": [
+          1293,
+          339,
+          1523,
+          429
+        ],
+        "footY": 429,
+        "centerX": 1408.0,
+        "pixelCount": 9946,
+        "needsMask": false,
+        "componentCount": 1
+      }
+    ],
+    [
+      {
+        "name": "daMoonshadow",
+        "row": 2,
+        "column": 0,
+        "cell": [
+          13,
+          539,
+          244,
+          696
+        ],
+        "bounds": [
+          14,
+          540,
+          243,
+          695
+        ],
+        "footY": 695,
+        "centerX": 128.5,
+        "pixelCount": 23314,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "dragonDestructor",
+        "row": 2,
+        "column": 1,
+        "cell": [
+          266,
+          523,
+          500,
+          696
+        ],
+        "bounds": [
+          267,
+          524,
+          499,
+          695
+        ],
+        "footY": 695,
+        "centerX": 383.0,
+        "pixelCount": 28275,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "desertRat",
+        "row": 2,
+        "column": 2,
+        "cell": [
+          504,
+          555,
+          752,
+          680
+        ],
+        "bounds": [
+          505,
+          556,
+          751,
+          679
+        ],
+        "footY": 679,
+        "centerX": 628.0,
+        "pixelCount": 13746,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "mk150",
+        "row": 2,
+        "column": 3,
+        "cell": [
+          767,
+          549,
+          1027,
+          680
+        ],
+        "bounds": [
+          768,
+          550,
+          1026,
+          679
+        ],
+        "footY": 679,
+        "centerX": 897.0,
+        "pixelCount": 14041,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "c25Marrugo",
+        "row": 2,
+        "column": 4,
+        "cell": [
+          1050,
+          521,
+          1259,
+          700
+        ],
+        "bounds": [
+          1051,
+          522,
+          1258,
+          699
+        ],
+        "footY": 699,
+        "centerX": 1154.5,
+        "pixelCount": 22478,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "mcpAvenger",
+        "row": 2,
+        "column": 5,
+        "cell": [
+          1281,
+          528,
+          1524,
+          686
+        ],
+        "bounds": [
+          1282,
+          529,
+          1523,
+          685
+        ],
+        "footY": 685,
+        "centerX": 1402.5,
+        "pixelCount": 21635,
+        "needsMask": false,
+        "componentCount": 1
+      }
+    ],
+    [
+      {
+        "name": "doubleShotgun",
+        "row": 3,
+        "column": 0,
+        "cell": [
+          12,
+          818,
+          241,
+          909
+        ],
+        "bounds": [
+          13,
+          819,
+          240,
+          908
+        ],
+        "footY": 908,
+        "centerX": 126.5,
+        "pixelCount": 10444,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "dominator",
+        "row": 3,
+        "column": 1,
+        "cell": [
+          266,
+          765,
+          494,
+          928
+        ],
+        "bounds": [
+          267,
+          766,
+          493,
+          927
+        ],
+        "footY": 927,
+        "centerX": 380.0,
+        "pixelCount": 23870,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "bigLester",
+        "row": 3,
+        "column": 2,
+        "cell": [
+          543,
+          754,
+          724,
+          962
+        ],
+        "bounds": [
+          544,
+          755,
+          723,
+          961
+        ],
+        "footY": 961,
+        "centerX": 633.5,
+        "pixelCount": 18691,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "tiPrecision",
+        "row": 3,
+        "column": 3,
+        "cell": [
+          751,
+          798,
+          1035,
+          926
+        ],
+        "bounds": [
+          752,
+          799,
+          1034,
+          925
+        ],
+        "footY": 925,
+        "centerX": 893.0,
+        "pixelCount": 16041,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "metalDriller",
+        "row": 3,
+        "column": 4,
+        "cell": [
+          1048,
+          759,
+          1279,
+          957
+        ],
+        "bounds": [
+          1049,
+          760,
+          1278,
+          956
+        ],
+        "footY": 956,
+        "centerX": 1163.5,
+        "pixelCount": 22127,
+        "needsMask": false,
+        "componentCount": 1
+      },
+      {
+        "name": "keeJerkTerminator",
+        "row": 3,
+        "column": 5,
+        "cell": [
+          1297,
+          768,
+          1521,
+          925
+        ],
+        "bounds": [
+          1298,
+          769,
+          1520,
+          924
+        ],
+        "footY": 924,
+        "centerX": 1409.0,
+        "pixelCount": 23435,
+        "needsMask": false,
+        "componentCount": 1
+      }
+    ]
+  ]
+}

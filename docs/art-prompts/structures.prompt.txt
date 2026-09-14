@@ -1,0 +1,8 @@
+Use case: stylized-concept
+Asset type: production-ready 2D side-scrolling arcade battlefield structure atlas.
+Primary request: Exact 2048×1024 PNG with true alpha transparency, precisely 4 equal columns × 2 equal rows. Each of eight complete isolated assets centered in its 512×512 cell with padding and no overlap. Strict SIDE-ON elevation view suitable for a platform action game, not isometric and not overhead.
+Style: detailed hand-painted 2D military cartoon sprite art closely similar to the classic 2010 Miniclip Commando Assault / Commando 2 game, chunky outlines, slightly pixel-like edges, weathered olive military paint, gray and rusty steel, warm ochre earth. No sleek contemporary stylization, no photorealism or 3D, no simple vector icons.
+Exact cell layout left-to-right:
+Row 0: (1) huge olive industrial military HQ bunker, low wide fortified concrete and steel silhouette, pipes, small guns and a shut blast door; (2) gray enemy military fortress with red accents, gun ports and heavy door; (3) long narrow horizontal wooden and metal platform segment with a rugged grassy top, isolated with supports beneath; (4) long narrow horizontal industrial steel floor platform segment, bolted girder side and grated top.
+Row 1: (1) clustered green jungle bushes and small palms rooted in a little dirt mound; (2) a group of snow-covered gray rocks; (3) a rust-red lava rock cliff section with dark basalt cracks and hot orange seams; (4) a stack of military supply crates and sandbags.
+Assets completely separated and completely visible. No characters, no background landscape, no text, no labels, no grid, no border. Preserve actual transparent alpha everywhere outside each asset, no black/white/checkerboard backdrop.

@@ -1,0 +1,183 @@
+{
+  "image": "structures.png",
+  "width": 1774,
+  "height": 887,
+  "columns": 4,
+  "rows": 2,
+  "alphaThreshold": 25,
+  "coordinateFormat": "bounds and cell are [left,top,right,bottom], right/bottom exclusive. maskRuns are [localY,localX0,localX1] relative to bounds; clip sprite to these horizontal 1px runs if needsMask is true. A 1px expansion around runs may retain extra antialiasing.",
+  "frames": [
+    [
+      {
+        "name": "alliedHQ",
+        "row": 0,
+        "column": 0,
+        "cell": [
+          3,
+          96,
+          523,
+          399
+        ],
+        "bounds": [
+          4,
+          97,
+          522,
+          398
+        ],
+        "footY": 398,
+        "centerX": 263.0,
+        "pixelCount": 100101,
+        "needsMask": false
+      },
+      {
+        "name": "enemyFortress",
+        "row": 0,
+        "column": 1,
+        "cell": [
+          522,
+          111,
+          929,
+          400
+        ],
+        "bounds": [
+          523,
+          112,
+          928,
+          399
+        ],
+        "footY": 399,
+        "centerX": 725.5,
+        "pixelCount": 86052,
+        "needsMask": false
+      },
+      {
+        "name": "woodPlatform",
+        "row": 0,
+        "column": 2,
+        "cell": [
+          935,
+          229,
+          1353,
+          401
+        ],
+        "bounds": [
+          936,
+          230,
+          1352,
+          400
+        ],
+        "footY": 400,
+        "centerX": 1144.0,
+        "pixelCount": 39840,
+        "needsMask": false
+      },
+      {
+        "name": "steelPlatform",
+        "row": 0,
+        "column": 3,
+        "cell": [
+          1363,
+          257,
+          1766,
+          401
+        ],
+        "bounds": [
+          1364,
+          258,
+          1765,
+          400
+        ],
+        "footY": 400,
+        "centerX": 1564.5,
+        "pixelCount": 40441,
+        "needsMask": false
+      }
+    ],
+    [
+      {
+        "name": "jungleBushes",
+        "row": 1,
+        "column": 0,
+        "cell": [
+          14,
+          483,
+          455,
+          829
+        ],
+        "bounds": [
+          15,
+          484,
+          454,
+          828
+        ],
+        "footY": 828,
+        "centerX": 234.5,
+        "pixelCount": 86903,
+        "needsMask": false
+      },
+      {
+        "name": "snowRocks",
+        "row": 1,
+        "column": 1,
+        "cell": [
+          475,
+          597,
+          907,
+          823
+        ],
+        "bounds": [
+          476,
+          598,
+          906,
+          822
+        ],
+        "footY": 822,
+        "centerX": 691.0,
+        "pixelCount": 54869,
+        "needsMask": false
+      },
+      {
+        "name": "lavaRocks",
+        "row": 1,
+        "column": 2,
+        "cell": [
+          925,
+          563,
+          1343,
+          826
+        ],
+        "bounds": [
+          926,
+          564,
+          1342,
+          825
+        ],
+        "footY": 825,
+        "centerX": 1134.0,
+        "pixelCount": 97011,
+        "needsMask": false
+      },
+      {
+        "name": "supplyCrates",
+        "row": 1,
+        "column": 3,
+        "cell": [
+          1351,
+          598,
+          1764,
+          827
+        ],
+        "bounds": [
+          1352,
+          599,
+          1763,
+          826
+        ],
+        "footY": 826,
+        "centerX": 1557.5,
+        "pixelCount": 65219,
+        "needsMask": false
+      }
+    ]
+  ]
+}

@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: wide background panorama for a 2D side-scrolling military arcade game.
+Primary request: A detailed 1536×768 snowy gray-blue mountain military front panorama, visually compatible with classic Miniclip Commando Assault (2010) / Commando 2.
+Scene: light turquoise cold sky occupies the top 60 percent, a few subtle pale clouds. Distant jagged snow-capped mountain peaks, layers of bluish mountains, gray steel fortifications far away among the foothills. Snow-dusted dark firs, icy rocks and cool white drifts occupy the bottom 40 percent. Crisp cold air and muted dawn light.
+Style: richly detailed 2D painted arcade background, confident hand-drawn forms, crisp painted edges, subtle textured shading; desaturated blues and grays so foreground sprites stand out. Coherent late-2000s browser action game art, no modern neon, no photorealism, no 3D.
+Composition: strictly side-on panoramic view and atmospheric layers, upper and middle space open for three overlaid horizontal playable platform tiers. The whole scene is a distant backdrop.
+Constraints: no soldiers, no characters, no vehicles, no foreground flat platforms, no UI, no words, no lettering, no logos, no borders.

@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: seamless-feeling wide background panorama for a 2D side-scrolling military arcade game.
+Primary request: A detailed 1536×768 landscape panorama of dusty golden grassland and jungle on an Asian countryside military front at dusk, visually compatible with classic Miniclip Commando Assault (2010) / Commando 2.
+Scene: purple-pink dusk sky occupies the upper 60 percent. Faint warm mountain silhouettes on the far horizon. Below, layers of distant ochre rocky ridges, golden dry grassland, clusters of green tropical vegetation and graceful palms in the bottom 40 percent. Slight atmospheric haze, a few soft clouds, sun-glazed dusty terrain, distant battlefield mood.
+Style: richly detailed 2D painted arcade background, confident hand-drawn forms, crisp painted edges and subtle texture, desaturated landscape so foreground sprites can stand out. Coherent late-2000s browser action game art, no modern neon, no photographic textures, no 3D.
+Composition: camera looking horizontally straight side-on, panoramic depth layers, open sky and midground provide uncluttered space for game platforms to overlay. Entire picture is a distant backdrop.
+Constraints: no soldiers, no vehicles, no characters, no UI, no words, no lettering, no logos, no foreground flat platforms, no ground plane filling the upper space. No border.

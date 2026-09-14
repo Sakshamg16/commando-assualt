@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: wide background panorama for a 2D side-scrolling military arcade game.
+Primary request: A detailed 1536×768 panorama inside a cavernous military factory hangar, visually compatible with classic Miniclip Commando Assault (2010) / Commando 2.
+Scene: a huge dark teal industrial hall. Rows of heavy vertical steel supports, cross-braces, large ducts, pipes, riveted wall panels and vents recede into depth. A scattering of small warm yellow industrial lamps gives readable pools of light. Shadowy distant machinery, high roof and industrial haze. The scene has room for a game to overlay three horizontal playable floors.
+Style: detailed hand-painted 2D arcade environment, confidently drawn forms, dark outlined metal, crisp painted edges, desaturated steel teal and muted yellow, weathered late-2000s browser military game aesthetic. No modern neon, no photorealism, no 3D rendering.
+Composition: camera looks straight across the hangar horizontally, side-on background elevation with subtle depth, large uncluttered horizontal gaps at upper, middle and lower thirds for platform action.
+Constraints: no soldiers, no characters, no vehicles, no foreground platforms or floors crossing the scene, no UI, no words, no lettering, no logos, no borders.

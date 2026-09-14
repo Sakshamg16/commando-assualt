@@ -1,0 +1,10 @@
+Use case: stylized-concept
+Asset type: production-ready 2D side-scrolling arcade game weapons sprite atlas.
+Primary request: Exact 1536×1024 PNG with genuinely transparent alpha, precisely 6 equal columns × 4 equal rows, 24 cells each256×256 pixels. Each cell contains one complete isolated weapon in strict side profile, barrel or point facing RIGHT. Center every gun within its own cell, largest width no more than220 pixels, substantial transparent padding. A game will crop and overlay these on cartoon soldier sprites.
+Style: detailed hand-painted 2D military cartoon weapon sprites closely similar to classic 2010 Miniclip Commando Assault / Commando 2, dark ink outlines, crisp slightly pixel-like edges, chunky readable forms, worn olive/brown gunmetal, dark gray steel and subtle wood. No photorealism, no3D, no minimalist vector icons.
+Exact layout, six cells left-to-right in each row:
+Row0: combat knife; silver compact Barreti pistol; SG-200 submachine gun; Poncho-25 tube grenade launcher; Nayberg NS30 shoulder bazooka; ALX-W30 triple-barrel spread launcher.
+Row1: Cult Commando machine pistol; Stingfire220 assault rifle; P25-Maisto rocket launcher; MC-5 Defender pistol; The Catcher heavy assault rifle; PA-4514 pump shotgun.
+Row2: DA Moonshadow heavy multi-shot launcher; Dragon Destructor big dragon-mouth flamethrower; Desert Rat large pistol; MK-150 long assault rifle; C25 Marrugo grenade launcher; MCP-Avenger rotary minigun.
+Row3: double-barreled shotgun; Dominator heavy cannon; Big Lester heavy grenade mortar; TI Precision long sniper rifle; Metal Driller handheld giant drill with compact jetpack attachment; Kee-Jerk Terminator combined twin machinegun and rocket launcher.
+No characters or hands. Fully visible isolated weapons. No muzzle flash, no bullets, no shadow backgrounds. The weapon names are identification instructions only: render NO TEXT, no labels, no names, no grid lines, no cell borders, no background; genuine transparent alpha, not a black, white or checkerboard background.

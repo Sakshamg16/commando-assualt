@@ -1,0 +1,591 @@
+{
+  "image": "enemies.png",
+  "width": 1254,
+  "height": 1254,
+  "columns": 4,
+  "rows": 6,
+  "alphaThreshold": 25,
+  "coordinateFormat": "bounds and cell are [left,top,right,bottom], right/bottom exclusive. maskRuns are [localY,localX0,localX1] relative to bounds; clip to these horizontal 1px runs if needsMask.",
+  "frames": [
+    [
+      {
+        "name": "traitor_idle",
+        "row": 0,
+        "column": 0,
+        "cell": [
+          105,
+          6,
+          245,
+          204
+        ],
+        "bounds": [
+          106,
+          7,
+          244,
+          203
+        ],
+        "footY": 203,
+        "centerX": 175.0,
+        "pixelCount": 14377,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "traitor"
+      },
+      {
+        "name": "traitor_run1",
+        "row": 0,
+        "column": 1,
+        "cell": [
+          391,
+          6,
+          562,
+          204
+        ],
+        "bounds": [
+          392,
+          7,
+          561,
+          203
+        ],
+        "footY": 203,
+        "centerX": 476.5,
+        "pixelCount": 14634,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "traitor"
+      },
+      {
+        "name": "traitor_run2",
+        "row": 0,
+        "column": 2,
+        "cell": [
+          721,
+          5,
+          867,
+          204
+        ],
+        "bounds": [
+          722,
+          6,
+          866,
+          203
+        ],
+        "footY": 203,
+        "centerX": 794.0,
+        "pixelCount": 13583,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "traitor"
+      },
+      {
+        "name": "traitor_run3",
+        "row": 0,
+        "column": 3,
+        "cell": [
+          1019,
+          6,
+          1186,
+          204
+        ],
+        "bounds": [
+          1020,
+          7,
+          1185,
+          203
+        ],
+        "footY": 203,
+        "centerX": 1102.5,
+        "pixelCount": 14602,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "traitor"
+      }
+    ],
+    [
+      {
+        "name": "officer_idle",
+        "row": 1,
+        "column": 0,
+        "cell": [
+          105,
+          212,
+          241,
+          423
+        ],
+        "bounds": [
+          106,
+          213,
+          240,
+          422
+        ],
+        "footY": 422,
+        "centerX": 173.0,
+        "pixelCount": 14092,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "officer"
+      },
+      {
+        "name": "officer_run1",
+        "row": 1,
+        "column": 1,
+        "cell": [
+          392,
+          212,
+          560,
+          422
+        ],
+        "bounds": [
+          393,
+          213,
+          559,
+          421
+        ],
+        "footY": 421,
+        "centerX": 476.0,
+        "pixelCount": 14148,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "officer"
+      },
+      {
+        "name": "officer_run2",
+        "row": 1,
+        "column": 2,
+        "cell": [
+          725,
+          214,
+          868,
+          423
+        ],
+        "bounds": [
+          726,
+          215,
+          867,
+          422
+        ],
+        "footY": 422,
+        "centerX": 796.5,
+        "pixelCount": 12820,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "officer"
+      },
+      {
+        "name": "officer_run3",
+        "row": 1,
+        "column": 3,
+        "cell": [
+          1022,
+          212,
+          1192,
+          422
+        ],
+        "bounds": [
+          1023,
+          213,
+          1191,
+          421
+        ],
+        "footY": 421,
+        "centerX": 1107.0,
+        "pixelCount": 14427,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "officer"
+      }
+    ],
+    [
+      {
+        "name": "swordmaster_idle",
+        "row": 2,
+        "column": 0,
+        "cell": [
+          94,
+          430,
+          311,
+          627
+        ],
+        "bounds": [
+          95,
+          431,
+          310,
+          626
+        ],
+        "footY": 626,
+        "centerX": 202.5,
+        "pixelCount": 16075,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "swordmaster"
+      },
+      {
+        "name": "swordmaster_run1",
+        "row": 2,
+        "column": 1,
+        "cell": [
+          388,
+          433,
+          624,
+          626
+        ],
+        "bounds": [
+          389,
+          434,
+          623,
+          625
+        ],
+        "footY": 625,
+        "centerX": 506.0,
+        "pixelCount": 16069,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "swordmaster"
+      },
+      {
+        "name": "swordmaster_run2",
+        "row": 2,
+        "column": 2,
+        "cell": [
+          724,
+          433,
+          938,
+          627
+        ],
+        "bounds": [
+          725,
+          434,
+          937,
+          626
+        ],
+        "footY": 626,
+        "centerX": 831.0,
+        "pixelCount": 14688,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "swordmaster"
+      },
+      {
+        "name": "swordmaster_run3",
+        "row": 2,
+        "column": 3,
+        "cell": [
+          1020,
+          433,
+          1251,
+          626
+        ],
+        "bounds": [
+          1021,
+          434,
+          1250,
+          625
+        ],
+        "footY": 625,
+        "centerX": 1135.5,
+        "pixelCount": 15791,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "swordmaster"
+      }
+    ],
+    [
+      {
+        "name": "karateMaster_idle",
+        "row": 3,
+        "column": 0,
+        "cell": [
+          81,
+          634,
+          227,
+          830
+        ],
+        "bounds": [
+          82,
+          635,
+          226,
+          829
+        ],
+        "footY": 829,
+        "centerX": 154.0,
+        "pixelCount": 15234,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "karateMaster"
+      },
+      {
+        "name": "karateMaster_run1",
+        "row": 3,
+        "column": 1,
+        "cell": [
+          389,
+          634,
+          561,
+          830
+        ],
+        "bounds": [
+          390,
+          635,
+          560,
+          829
+        ],
+        "footY": 829,
+        "centerX": 475.0,
+        "pixelCount": 15433,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "karateMaster"
+      },
+      {
+        "name": "karateMaster_run2",
+        "row": 3,
+        "column": 2,
+        "cell": [
+          720,
+          635,
+          868,
+          830
+        ],
+        "bounds": [
+          721,
+          636,
+          867,
+          829
+        ],
+        "footY": 829,
+        "centerX": 794.0,
+        "pixelCount": 14159,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "karateMaster"
+      },
+      {
+        "name": "karateMaster_run3",
+        "row": 3,
+        "column": 3,
+        "cell": [
+          1018,
+          634,
+          1199,
+          829
+        ],
+        "bounds": [
+          1019,
+          635,
+          1198,
+          828
+        ],
+        "footY": 828,
+        "centerX": 1108.5,
+        "pixelCount": 15791,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "karateMaster"
+      }
+    ],
+    [
+      {
+        "name": "boxer_idle",
+        "row": 4,
+        "column": 0,
+        "cell": [
+          93,
+          837,
+          232,
+          1034
+        ],
+        "bounds": [
+          94,
+          838,
+          231,
+          1033
+        ],
+        "footY": 1033,
+        "centerX": 162.5,
+        "pixelCount": 14649,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "boxer"
+      },
+      {
+        "name": "boxer_run1",
+        "row": 4,
+        "column": 1,
+        "cell": [
+          388,
+          837,
+          548,
+          1034
+        ],
+        "bounds": [
+          389,
+          838,
+          547,
+          1033
+        ],
+        "footY": 1033,
+        "centerX": 468.0,
+        "pixelCount": 14723,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "boxer"
+      },
+      {
+        "name": "boxer_run2",
+        "row": 4,
+        "column": 2,
+        "cell": [
+          722,
+          838,
+          869,
+          1035
+        ],
+        "bounds": [
+          723,
+          839,
+          868,
+          1034
+        ],
+        "footY": 1034,
+        "centerX": 795.5,
+        "pixelCount": 13666,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "boxer"
+      },
+      {
+        "name": "boxer_run3",
+        "row": 4,
+        "column": 3,
+        "cell": [
+          1021,
+          837,
+          1194,
+          1034
+        ],
+        "bounds": [
+          1022,
+          838,
+          1193,
+          1033
+        ],
+        "footY": 1033,
+        "centerX": 1107.5,
+        "pixelCount": 14953,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "boxer"
+      }
+    ],
+    [
+      {
+        "name": "patrolman_idle",
+        "row": 5,
+        "column": 0,
+        "cell": [
+          97,
+          1043,
+          240,
+          1243
+        ],
+        "bounds": [
+          98,
+          1044,
+          239,
+          1242
+        ],
+        "footY": 1242,
+        "centerX": 168.5,
+        "pixelCount": 14518,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "patrolman"
+      },
+      {
+        "name": "patrolman_run1",
+        "row": 5,
+        "column": 1,
+        "cell": [
+          390,
+          1042,
+          565,
+          1243
+        ],
+        "bounds": [
+          391,
+          1043,
+          564,
+          1242
+        ],
+        "footY": 1242,
+        "centerX": 477.5,
+        "pixelCount": 14807,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "patrolman"
+      },
+      {
+        "name": "patrolman_run2",
+        "row": 5,
+        "column": 2,
+        "cell": [
+          721,
+          1042,
+          868,
+          1243
+        ],
+        "bounds": [
+          722,
+          1043,
+          867,
+          1242
+        ],
+        "footY": 1242,
+        "centerX": 794.5,
+        "pixelCount": 13553,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "patrolman"
+      },
+      {
+        "name": "patrolman_run3",
+        "row": 5,
+        "column": 3,
+        "cell": [
+          1017,
+          1042,
+          1193,
+          1240
+        ],
+        "bounds": [
+          1018,
+          1043,
+          1192,
+          1239
+        ],
+        "footY": 1239,
+        "centerX": 1105.0,
+        "pixelCount": 14981,
+        "needsMask": false,
+        "componentCount": 1,
+        "rowName": "patrolman"
+      }
+    ]
+  ],
+  "rowNames": [
+    "traitor",
+    "officer",
+    "swordmaster",
+    "karateMaster",
+    "boxer",
+    "patrolman"
+  ],
+  "rowReferenceHeight": [
+    196,
+    209,
+    195,
+    194,
+    195,
+    198
+  ]
+}

@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: wide background panorama for a 2D side-scrolling military arcade game.
+Primary request: A detailed 1536×768 volcanic battlefield panorama, visually compatible with classic Miniclip Commando Assault (2010) / Commando 2.
+Scene: broad burnt-orange and muted red sky with smoky purple shadows and gray drifting ash clouds. Distant active volcanoes rise across the horizon with restrained lava glow. Lower scene includes layered charcoal cliffs, jagged dark volcanic ridges and narrow fiery lava rivers. Plenty of open space to overlay three horizontal playable platform tiers. Ominous but readable, no overwhelming fire wall.
+Style: detailed hand-painted 2D arcade landscape, dark drawn contours, crisp painted edges and subtle surface texture; muted ochre, dusty red, purple and charcoal with selective orange lava light so sprites stand out. Coherent late-2000s browser military action game art, no modern neon, no photorealism, no 3D.
+Composition: strictly side-on horizontal panorama with distant layered depth. Sky and atmospheric midground occupy most of the upper scene; most cliffs and lava appear in the bottom 40 percent.
+Constraints: no soldiers, no characters, no vehicles, no UI, no words, no lettering, no logos, no foreground flat platforms, no border.

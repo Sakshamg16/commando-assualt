@@ -1,0 +1,22 @@
+Use case: stylized-concept
+Asset type: production-ready 2D side-scrolling arcade game vehicle and boss sprite atlas.
+Primary request: Create an exact 2048×2048 PNG with a genuinely transparent alpha background, exactly 4 equal columns × 4 equal rows. All 16 separate assets are centered within their own 512×512 cell and have generous 40 pixel transparent padding on all sides. Draw all machines and mounted units facing RIGHT, strictly side-on and fully visible. Newly created art with a closely similar visual language to classic Miniclip Commando Assault (2010).
+Style: detailed hand-painted 2D military cartoon sprites with chunky caricatured shapes, dark ink outlines, crisp slightly pixel-like edges, dull olive, weathered brown, charcoal steel and restrained orange accents, readable mechanical parts. Not photoreal, not 3D, not minimalist, not vector icons.
+Exact layout in reading order:
+Row 0 column 0: brown horse cavalry with olive-helmeted rider and rifle.
+Row 0 column 1: rugged military motorcycle and sidecar with two crewmen.
+Row 0 column 2: six-wheel olive armored car with cannon turret.
+Row 0 column 3: medium tracked military tank.
+Row 1 column 0: powerful heavy tracked military tank.
+Row 1 column 1: wheeled assault cannon with a large forward barrel.
+Row 1 column 2: compact olive VTOL fighter plane with angled wings and lift engines.
+Row 1 column 3: large olive VTOL heavy bomber with bombs attached.
+Row 2 column 0: heavily armored helicopter with intact rotor, cockpit and rocket pods.
+Row 2 column 1: mechanical ground scorpion called Sling Raider, armored body on articulated legs and a curved missile-launching tail.
+Row 2 column 2: huge tracked siege tank called Doomtraxx with layered armor and multiple massive cannons.
+Row 2 column 3: hovering armored machinegun robot with suspended body and visible thrusters.
+Row 3 column 0: giant robotic crab called Crabocolypse, heavy round steel body, spidery mechanical legs, large gun claws.
+Row 3 column 1: winged mechanical dragon called Hell Bearer, armored dragon head, mechanical wings and tail.
+Row 3 column 2: floating ornate armored samurai head boss, stylized oni mask, horns and layered samurai helmet, mechanical panels.
+Row 3 column 3: tall steel four-leg barbette gun tower, round gun station on four thin armored legs.
+Each asset is isolated; no connecting scene. Keep weapons and rotors within their cells. No text or rendered names, no grid, no labels, no ground or cast shadows. Actual transparent alpha; no checkerboard, white or black background.

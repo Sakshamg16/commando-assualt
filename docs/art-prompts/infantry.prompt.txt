@@ -1,0 +1,14 @@
+Use case: stylized-concept
+Asset type: production-ready 2D browser-game infantry sprite atlas.
+Primary request: Create an exact 2048×1024 PNG sprite sheet with a genuinely transparent alpha background. The sheet is precisely 8 equal columns × 4 equal rows, making 32 cells of 256×256 pixels. Each cell contains one complete isolated full-body soldier facing strictly RIGHT in side profile; no weapons. These are newly created character sprites with a closely similar visual language to the classic 2010 Miniclip Commando Assault / Commando 2 arcade game.
+Style: detailed 2D hand-painted military cartoon sprites, compact chunky proportions, slightly caricatured large heads, thick dark ink outlines, crisp slightly pixel-like edges, olive and brown steel colors. Absolutely not minimalist geometric art, not smooth vector icons, not photorealistic, not 3D.
+Exact row identities, preserving the same character design across each row:
+Row 0: male commando, black spiky hair and red headband, muscular bare tan arms, olive tactical vest, blue trousers, black boots.
+Row 1: blonde female commando, green tank top, blue trousers, black boots.
+Row 2: allied rifleman, green steel helmet, olive uniform, brown webbing and black boots.
+Row 3: enemy rifleman, tan helmet, brown uniform, black boots.
+Exact column action layout for EVERY row:
+Column 0 idle standing, column 1 running contact with right leg forward, column 2 running down with legs bent, column 3 running passing with feet close, column 4 running opposite contact with left leg forward, column 5 running opposite down, column 6 running opposite passing, column 7 crouched.
+Hands remain in an arms-forward rifle holding pose with no rifle so a game can overlay a gun. Legs must clearly articulate into six distinct running poses; keep torso/head identity consistent. Side view RIGHT in all 32 cells.
+Alignment constraints: each figure centered on the x=128 line within its own 256-pixel cell; each standing or running sprite no more than 190 pixels tall; lowest boot reaches the y=224 baseline within its cell. Crouching sprite also rests on y=224. No part crosses a cell border; plenty of blank transparent padding. Every character completely visible, all limbs. Even spacing, precisely aligned rows and columns.
+No text, no numbers, no grid lines, no labels, no borders, no ground, no shadows outside figures. True alpha transparency, not white or black or checkerboard background.

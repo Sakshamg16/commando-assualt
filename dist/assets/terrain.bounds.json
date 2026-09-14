@@ -1,0 +1,91 @@
+{
+  "image": "terrain.png",
+  "width": 1254,
+  "height": 1254,
+  "columns": 2,
+  "rows": 2,
+  "opaque": true,
+  "coordinateFormat": "bounds and cell are [left,top,right,bottom], right/bottom exclusive. Equal quadrants, no gutters.",
+  "frames": [
+    [
+      {
+        "name": "grassland",
+        "row": 0,
+        "column": 0,
+        "bounds": [
+          0,
+          0,
+          627,
+          627
+        ],
+        "cell": [
+          0,
+          0,
+          627,
+          627
+        ],
+        "topY": 0,
+        "needsMask": false
+      },
+      {
+        "name": "snow",
+        "row": 0,
+        "column": 1,
+        "bounds": [
+          627,
+          0,
+          1254,
+          627
+        ],
+        "cell": [
+          627,
+          0,
+          1254,
+          627
+        ],
+        "topY": 0,
+        "needsMask": false
+      }
+    ],
+    [
+      {
+        "name": "volcanic",
+        "row": 1,
+        "column": 0,
+        "bounds": [
+          0,
+          627,
+          627,
+          1254
+        ],
+        "cell": [
+          0,
+          627,
+          627,
+          1254
+        ],
+        "topY": 627,
+        "needsMask": false
+      },
+      {
+        "name": "industrial",
+        "row": 1,
+        "column": 1,
+        "bounds": [
+          627,
+          627,
+          1254,
+          1254
+        ],
+        "cell": [
+          627,
+          627,
+          1254,
+          1254
+        ],
+        "topY": 627,
+        "needsMask": false
+      }
+    ]
+  ]
+}

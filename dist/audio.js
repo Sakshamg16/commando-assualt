@@ -1,0 +1,46 @@
+// Original procedural score and effects. No sampled commercial game audio.
+export class AudioEngine {
+ constructor(){this.musicVolume=.35;this.sfxVolume=.65;this.muted=false;this.playing=false;this.mission=0;this.step=0;this.lastEnemyShot=0;}
+ async unlock(){
+  if(!this.ctx){const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;this.ctx=new Context();this.master=this.ctx.createGain();this.master.gain.value=.7;this.compressor=this.ctx.createDynamicsCompressor();this.compressor.threshold.value=-18;this.compressor.ratio.value=5;this.master.connect(this.compressor);this.compressor.connect(this.ctx.destination);this.musicBus=this.ctx.createGain();this.fxBus=this.ctx.createGain();this.musicBus.connect(this.master);this.fxBus.connect(this.master);this.noise=this.ctx.createBuffer(1,this.ctx.sampleRate*2,this.ctx.sampleRate);const d=this.noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.setVolumes();}
+  if(this.ctx.state==='suspended')void this.ctx.resume().catch(()=>{});
+ }
+ setVolumes(){if(!this.ctx)return;this.musicBus.gain.setTargetAtTime(this.muted?0:this.musicVolume*.33,this.ctx.currentTime,.04);this.fxBus.gain.setTargetAtTime(this.muted?0:this.sfxVolume*.4,this.ctx.currentTime,.03);}
+ tone(freq,duration,type='square',gain=.2,time=this.ctx?.currentTime||0,bus=this.fxBus,endFreq=null){if(!this.ctx)return;const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=type;o.frequency.setValueAtTime(freq,time);if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(10,endFreq),time+duration);g.gain.setValueAtTime(Math.max(.001,gain),time);g.gain.exponentialRampToValueAtTime(.001,time+duration);o.connect(g);g.connect(bus);o.start(time);o.stop(time+duration+.01);o.onended=()=>{o.disconnect();g.disconnect();};}
+ hiss(duration,gain=.3,cutoff=2200,time=this.ctx?.currentTime||0,bus=this.fxBus,type='lowpass'){if(!this.ctx)return;const s=this.ctx.createBufferSource(),f=this.ctx.createBiquadFilter(),g=this.ctx.createGain();s.buffer=this.noise;f.type=type;f.frequency.value=cutoff;g.gain.setValueAtTime(gain,time);g.gain.exponentialRampToValueAtTime(.001,time+duration);s.connect(f);f.connect(g);g.connect(bus);s.start(time);s.stop(time+duration);s.onended=()=>{s.disconnect();f.disconnect();g.disconnect();};}
+ start(mission=0){if(!this.ctx)return;this.stop();this.mission=mission;this.step=0;this.nextNote=this.ctx.currentTime+.1;this.playing=true;this.timer=setInterval(()=>this.schedule(),30);this.schedule();}
+ stop(){this.playing=false;if(this.timer)clearInterval(this.timer);this.timer=null;}
+ schedule(){if(!this.playing||!this.ctx)return;const tempo=[112,106,120,126,132][this.mission];const stepDuration=60/tempo/4;while(this.nextNote<this.ctx.currentTime+.15){this.musicStep(this.step++,this.nextNote,stepDuration);this.nextNote+=stepDuration;}}
+ musicStep(step,t,d){
+  const s=step%64,beat=s%16,bar=Math.floor(s/16),root=[40,36,38,35][bar]+[0,2,-2,0,3][this.mission],freq=n=>440*2**((n-69)/12),bus=this.musicBus;
+  // Tight kick, marching snare, closed hats; accents change across the five fronts.
+  if(beat%8===0||beat===11)this.tone(120,.16,'sine',.68,t,bus,38);
+  if(beat===4||beat===12){this.hiss(.12,.45,3800,t,bus,'highpass');this.tone(180,.07,'triangle',.15,t,bus,115);}
+  if(beat===15&&this.mission>1)this.hiss(.065,.18,4500,t,bus,'highpass');
+  if(beat%2===0)this.hiss(.035,beat%4===0?.12:.07,8000,t,bus,'highpass');
+  const bassPattern=[0,0,12,0,7,0,10,7];if(beat%2===0)this.tone(freq(root+bassPattern[beat/2]),d*1.7,'sawtooth',.17,t,bus);
+  if(beat===0){for(const interval of [0,3,7])this.tone(freq(root+12+interval),d*13,'triangle',.06,t,bus);}
+  const motif=[12,null,15,19,17,null,15,12,10,null,12,15,7,null,10,7];const n=motif[beat];if(n!==null&&(Math.floor(step/64)%2===1||this.mission>=2)){this.tone(freq(root+n+12),d*1.3,'square',.085,t,bus);this.tone(freq(root+n+12),d*1.6,'triangle',.03,t+d*2.2,bus);}
+ }
+ event(e){if(!this.ctx||this.muted)return;const t=this.ctx.currentTime;
+  if(e.type==='shot'){
+   if(!e.player&&t-this.lastEnemyShot<.1)return;if(!e.player)this.lastEnemyShot=t;const g=e.player?1:.35;
+   if(['rocket','cannon','grenade','shell'].includes(e.kind)){this.hiss(.18,.65*g,900);this.tone(115,.17,'sawtooth',.35*g,t,this.fxBus,35);}
+   else if(e.kind==='electric'){this.tone(160,.22,'sawtooth',.2*g,t,this.fxBus,1400);this.hiss(.12,.14,6000);}
+   else if(e.kind==='flame'){this.hiss(.07,.25*g,1200);}
+   else if(e.kind==='shotgun'||e.kind==='spread'){this.hiss(.16,.55*g,3600);this.tone(135,.1,'triangle',.2*g,t,this.fxBus,42);}
+   else{this.hiss(.048,.38*g,3300);this.tone(190,.038,'square',.13*g,t,this.fxBus,60);}
+  }else if(e.type==='explosion'){this.hiss(e.large?.7:.24,e.large?.9:.42,1100);this.tone(85,e.large?.6:.2,'sine',.6,t,this.fxBus,24);}
+  else if(e.type==='deploy'){this.hiss(.1,.16,2000);this.tone(680,.07,'square',.2);this.tone(920,.13,'square',.2,t+.1);}
+  else if(e.type==='warning'){for(let i=0;i<3;i++)this.tone(420,.19,'sawtooth',.17,t+i*.32,this.fxBus,670);}
+  else if(e.type==='pickup'){[660,880,1320].forEach((f,i)=>this.tone(f,.12,'triangle',.27,t+i*.06));}
+  else if(e.type==='hurt'){this.hiss(.075,.24,550);this.tone(85,.08,'triangle',.2);}
+  else if(e.type==='switch'){this.hiss(.03,.12,5800);}
+  else if(e.type==='empty'||e.type==='deny')this.tone(190,.04,'square',.1);
+  else if(e.type==='jump')this.hiss(.07,.07,1200);
+  else if(e.type==='drill')this.tone(57,.08,'sawtooth',.15);
+  else if(e.type==='melee')this.hiss(.12,.2,2600);
+  else if(e.type==='victory'){[329,392,493,659].forEach((f,i)=>this.tone(f,.55,'triangle',.35,t+i*.15));this.stop();}
+  else if(e.type==='defeat'){[220,174,146,110].forEach((f,i)=>this.tone(f,.6,'triangle',.3,t+i*.2));this.stop();}
+ }
+}

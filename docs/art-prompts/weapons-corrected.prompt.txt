@@ -1,0 +1,35 @@
+A transparent PNG production sprite atlas of exactly24 individual hand-painted weapons for a 2D side-view military arcade browser game. Landscape canvas1536x1024, exactly SIX columns and FOUR rows. Each256px square contains one compact right-facing full weapon entirely within its cell, with large transparent gutters. The weapons float individually in completely empty transparent space; no labels, no text, no grid lines. Actual transparent alpha background, not a backdrop illustration. Detailed late-2000s arcade military art: chunky black ink contours, weathered olive-green armor, dark gunmetal and silver machined steel, tiny scratches, brown wood where specified, rounded forms, crisp painted sprite edges. Consistent orthographic side view pointing right. Dense beautiful individual game sprites. No people, hands, scenery, ground, exterior shadows or loose debris. All24 subjects are distinct and listed in exact row-major order:
+
+TOP ROW, left to right:
+1 A broad silver serrated combat knife with short black wrapped handle, blade pointing right.
+2 A compact silver automatic pistol with square silver slide and black grip, resembling a chunky arcade Beretta.
+3 A compact black-and-olive submachinegun with skeletal stock and long straight magazine.
+4 A military PUMP-ACTION SHOTGUN, olive and black receiver, single right-facing shotgun barrel above a ribbed brown sliding pump foregrip and short pistol grip. No drum or grenade mechanism.
+5 An olive bazooka with a fat yellow-ringed rocket nose at the right, a short scope and two black grips.
+6 A futuristic ELECTRIC CURRENT GUN with an olive armored receiver, two luminous blue capacitor cylinders, silver induction coils and blue-tipped muzzle prongs. No rocket tubes.
+
+SECOND ROW, left to right:
+1 A black-and-olive compact Uzi-style machine pistol with a long straight magazine.
+2 An olive assault rifle with carry handle, brown curved magazine and ribbed barrel shroud.
+3 An olive portable rocket launcher with a large red-tipped rocket nose and small scope.
+4 A compact cream-and-gray automatic pistol with black grip and three red slide vents.
+5 A dark olive heavy assault rifle with long perforated barrel shroud, curved magazine, foregrip and collapsible stock.
+6 A short black pump shotgun with brown wooden stock and orange-brown ribbed foregrip.
+
+THIRD ROW, left to right:
+1 DA Moonshadow HEAVY CLUSTER GRENADE LAUNCHER: chunky olive heavy receiver with short broad multi-shot grenade barrels and a large rotating grenade ammunition drum.
+2 Dragon Destructor MASSIVE-SHELL CANNON: striking red-and-gold dragon head forming a huge open-mouthed right-facing cannon muzzle, a dark wide-bore cannon barrel inside its mouth, and heavy black-and-olive receiver with handles. No flame or fuel hoses. This dragon weapon fires giant explosive shells.
+3 A heavy silver revolver with long wide silver barrel and brown wooden grip.
+4 An olive long assault rifle with small scope and angular folding stock.
+5 C25 Marrugo DUAL TRACKING MISSILE LAUNCHER: two compact parallel olive missile launch tubes, vertically staggered so BOTH right-facing muzzle openings are visible, joined by a black handle and small red targeting optic.
+6 A black-and-olive compact handheld minigun with a cluster of six slender barrel tubes pointing right, an arched top grip, chunky ammunition box.
+
+BOTTOM ROW, left to right:
+1 A double-barrel shotgun with paired short dark barrels and warm brown wooden stock.
+2 Dominator TRIPLE ROCKET LAUNCHER: three large broad olive launch tubes stacked into one shoulder weapon, with THREE clearly visible wide dark right-facing muzzle openings and a short skeletal shoulder brace.
+3 Big Lester TWIN HIGH-RATE MACHINE PISTOL: two compact Uzi-like automatic pistols mounted together with vertically staggered barrels pointing right, two slender straight box magazines below, black-and-olive body, joined grip unit. No mortar or tripod.
+4 TI Precision LONG-BARREL HIGH-RATE MACHINEGUN: a long single perforated barrel shroud, olive automatic receiver, carry handle, iron sights, yellow ammunition belt feeding from a compact olive box. NO telescopic sniper scope.
+5 Metal Driller: a giant conical silver hand-held drill pointing right, attached to chunky olive housing and yellow industrial jetpack cylinders below, with tiny exhaust flames directly attached below.
+6 Kee-Jerk Terminator: one compact heavy weapon with an olive red-tipped rocket tube on top and two smaller machinegun barrel clusters underneath, black grips and an olive receiver.
+
+All24 weapons are centered independently within their 6x4 grid cells, each no wider than215px and no taller than190px. Preserve generous transparent gaps between neighboring weapons, all shapes wholly visible. Render every background pixel as transparent alpha. No solid background and no background pattern.

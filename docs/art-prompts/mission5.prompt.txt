@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: wide final-mission background panorama for a 2D side-scrolling military arcade game.
+Primary request: A detailed 1536×768 snowy volcanic mountain range at dusk, visually compatible with classic Miniclip Commando Assault (2010) / Commando 2.
+Scene: open violet dusk sky occupying the upper 60 percent behind stark white and gray jagged mountains. Cold gray snowfields and black basalt ridges in lower layers. Red lava light glows through cracks far below and tints the clouds near the horizon. An ominous dark military fortress stands very far away in the lower distant mountains. Atmospheric snow and ash haze, restrained dramatic mood.
+Style: detailed hand-painted 2D arcade landscape, confident dark contours, crisp painted edges, subtle painterly surface shading; desaturated purple, cold gray-white and charcoal with restrained red lava accents. Coherent late-2000s browser action game art, not modern neon, not photorealistic, not 3D.
+Composition: camera strictly side-on, horizontally viewed panoramic depth layers, roomy upper and middle spaces for overlaid horizontal playable floors; distant scenery only.
+Constraints: no soldiers, no characters, no vehicles, no UI, no words, no lettering, no logos, no foreground flat platforms, no border.
