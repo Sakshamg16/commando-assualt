@@ -1,6 +1,6 @@
 // Original procedural score and effects. No sampled commercial game audio.
 export class AudioEngine {
- constructor(){this.musicVolume=.35;this.sfxVolume=.65;this.muted=false;this.playing=false;this.mission=0;this.step=0;this.lastEnemyShot=0;}
+ constructor(){this.musicVolume=.35;this.sfxVolume=.65;this.muted=false;this.playing=false;this.mission=0;this.step=0;this.lastEnemyShot=0;this.lastDeath=-1;this.lastRicochet=-1;}
  async unlock(){
   if(!this.ctx){const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;this.ctx=new Context();this.master=this.ctx.createGain();this.master.gain.value=.7;this.compressor=this.ctx.createDynamicsCompressor();this.compressor.threshold.value=-18;this.compressor.ratio.value=5;this.master.connect(this.compressor);this.compressor.connect(this.ctx.destination);this.musicBus=this.ctx.createGain();this.fxBus=this.ctx.createGain();this.musicBus.connect(this.master);this.fxBus.connect(this.master);this.noise=this.ctx.createBuffer(1,this.ctx.sampleRate*2,this.ctx.sampleRate);const d=this.noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.setVolumes();}
   if(this.ctx.state==='suspended')void this.ctx.resume().catch(()=>{});
@@ -22,6 +22,14 @@ export class AudioEngine {
   if(beat===0){for(const interval of [0,3,7])this.tone(freq(root+12+interval),d*13,'triangle',.06,t,bus);}
   const motif=[12,null,15,19,17,null,15,12,10,null,12,15,7,null,10,7];const n=motif[beat];if(n!==null&&(Math.floor(step/64)%2===1||this.mission>=2)){this.tone(freq(root+n+12),d*1.3,'square',.085,t,bus);this.tone(freq(root+n+12),d*1.6,'triangle',.03,t+d*2.2,bus);}
  }
+ grunt(variant=0){
+  if(!this.ctx)return;const t=this.ctx.currentTime,d=.22+variant*.055,voice=this.ctx.createOscillator(),gain=this.ctx.createGain();
+  voice.type='sawtooth';voice.frequency.setValueAtTime(170+variant*28,t);voice.frequency.exponentialRampToValueAtTime(57+variant*9,t+d);
+  gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.3,t+.022);gain.gain.exponentialRampToValueAtTime(.001,t+d);
+  const filters=[420,1050].map(f=>{const b=this.ctx.createBiquadFilter();b.type='bandpass';b.Q.value=3;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(f*.65,t+d);voice.connect(b);b.connect(gain);return b;});
+  gain.connect(this.fxBus);voice.start(t);voice.stop(t+d);voice.onended=()=>{voice.disconnect();gain.disconnect();filters.forEach(f=>f.disconnect());};
+  this.hiss(.11,.13,660,t);this.tone(73,.13,'triangle',.17,t+.16,this.fxBus,30);
+ }
  event(e){if(!this.ctx||this.muted)return;const t=this.ctx.currentTime;
   if(e.type==='shot'){
    if(!e.player&&t-this.lastEnemyShot<.1)return;if(!e.player)this.lastEnemyShot=t;const g=e.player?1:.35;
@@ -32,6 +40,11 @@ export class AudioEngine {
    else if(e.kind==='shotgun'||e.kind==='spread'){this.hiss(.16,.55*g,3600);this.tone(135,.1,'triangle',.2*g,t,this.fxBus,42);}
    else{this.hiss(.048,.38*g,3300);this.tone(190,.038,'square',.13*g,t,this.fxBus,60);}
   }else if(e.type==='explosion'){this.hiss(e.large?.7:.24,e.large?.9:.42,1100);this.tone(85,e.large?.6:.2,'sine',.6,t,this.fxBus,24);}
+  else if(e.type==='enemyDeath'){if(t-this.lastDeath<.15)return;this.lastDeath=t;this.grunt(e.variant);}
+  else if(e.type==='death'){this.grunt(2);this.tone(92,.45,'sine',.3,t,this.fxBus,27);}
+  else if(e.type==='vehicleDeath'){this.hiss(e.large?.9:.45,.65,950);this.tone(130,.4,'sawtooth',.22,t,this.fxBus,25);for(let i=0;i<3;i++)this.tone(430+i*193,.10,'triangle',.12,t+.07+i*.11,this.fxBus,95);}
+  else if(e.type==='heartbeat'){this.tone(57,.13,'sine',.32);this.tone(49,.17,'sine',.24,t+.19);}
+  else if(e.type==='ricochet'){if(t-this.lastRicochet<.1)return;this.lastRicochet=t;this.tone(1600,.09,'triangle',.11,t,this.fxBus,430);}
   else if(e.type==='deploy'){this.hiss(.1,.16,2000);this.tone(680,.07,'square',.2);this.tone(920,.13,'square',.2,t+.1);}
   else if(e.type==='warning'){for(let i=0;i<3;i++)this.tone(420,.19,'sawtooth',.17,t+i*.32,this.fxBus,670);}
   else if(e.type==='pickup'){[660,880,1320].forEach((f,i)=>this.tone(f,.12,'triangle',.27,t+i*.06));}

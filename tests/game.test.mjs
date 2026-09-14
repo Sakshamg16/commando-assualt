@@ -132,3 +132,64 @@ test('large deployed armies do not remove live headquarters during debris cleanu
  for(let i=0;i<230;i++)g.spawnUnit(0,1,0,210,{range:0,speed:0});
  step(g,1);assert.ok(bases.every(base=>g.entities.includes(base)));assert.equal(g.phase,'playing');
 });
+
+test('every army type, including aircraft, is restricted to its own front for aim and damage',()=>{
+ const g=new Game().start(2);g.entities=[];
+ for(let type=0;type<UNITS.length;type++){
+  const ally=g.spawnUnit(type,1,0,600),enemy=g.spawnUnit(0,-1,1,660);enemy.y=ally.y;
+  assert.equal(g.canEngage(ally,enemy),false,UNITS[type].name+' cross-front targeting');
+  const hp=enemy.hp;g.addBullet({x:enemy.x-50,y:enemy.y-20,angle:0,speed:900,range:200,lane:0,team:1,damage:300,kind:'rifle',shooter:'unit'});g.updateBullets(.1);
+  g.explode(enemy.x,enemy.y-20,400,300,1,false,{team:1,lane:0,kind:'rocket',structure:1,shooter:'unit'});
+  assert.equal(enemy.hp,hp,'cross-front bullets and blast damage');g.entities=[];g.bullets=[];
+ }
+ const local=g.spawnUnit(0,-1,0,600),hp=local.hp;g.explode(local.x,local.y-20,100,100,1,false,{team:1,lane:0,kind:'rocket',structure:1,shooter:'unit'});assert.ok(local.hp<hp);
+});
+
+test('tower order escalates through four committed attack patterns with a recovery window',()=>{
+ for(let mission=0;mission<5;mission++){
+  const g=new Game().start(mission),towers=g.entities.filter(e=>e.type==='turret'&&e.team<0&&e.lane===0).sort((a,b)=>a.x-b.x);
+  assert.deepEqual(towers.map(e=>e.pattern),['burst','sweep','mortar','siege']);
+  for(const e of towers){e.x=600;e.y=g.ground(600);e.cooldown=0;g.player.x=300;g.player.y=g.ground(300);g.bullets=[];g.updateEntity(e,[g.player],1/60);assert.ok(e.attack);const aimX=e.attack.target.x;g.player.x=160;
+   for(let f=0;f<180&&e.attack;f++)g.updateEntity(e,[g.player],1/60);
+   assert.ok(e.cooldown>0,'a completed volley must leave recovery time');assert.ok(g.bullets.length>=3);assert.ok(g.bullets.every(b=>b.homing===false&&b.lane===0));
+   if(e.pattern==='mortar'){assert.ok(g.bullets.every(b=>b.gravity>0));assert.ok(g.bullets.some(b=>Math.abs(b.impactX-aimX)<34));}
+   if(e.pattern==='siege'){assert.equal(g.bullets[0].kind,'rocket');g.bullets=[];g.fireEntity(e,g.player,Math.PI,0);assert.equal(g.bullets[0].kind,'plasma');}
+  }
+ }
+});
+
+test('shield troopers can be flanked, exposed while shooting, and have breakable guards',()=>{
+ const g=new Game().start();const e=g.spawnEnemyVariant(8,0,600);e.guard=true;e.shieldCharge=150;
+ const hp=e.hp;g.hit(e,100,{team:1,kind:'rifle',vx:500,shooter:'player'});assert.equal(hp-e.hp,18);
+ const before=e.hp;g.hit(e,100,{team:1,kind:'rifle',vx:-500,shooter:'player'});assert.equal(before-e.hp,100);
+ g.hit(e,100,{team:1,kind:'rifle',vx:500,shooter:'player'});assert.equal(e.guard,false);assert.ok(e.shieldBroken>0);
+ e.shieldBroken=0;e.attack={timer:.8,remaining:1,shot:0,target:g.player,angle:Math.PI};g.updateEntity(e,[g.player],1/60);assert.equal(e.guard,false);
+});
+
+test('medics heal only wounded allies on their own front and damage interrupts treatment',()=>{
+ const g=new Game().start(2);g.entities=[];const medic=g.spawnEnemyVariant(10,0,600),other=g.spawnUnit(0,-1,1,640);other.hp=50;other.y=medic.y;
+ assert.equal(g.updateMedic(medic,g.entities,1/60),false);assert.equal(medic.healing,undefined);
+ const ally=g.spawnUnit(0,-1,0,640);ally.hp=50;assert.equal(g.updateMedic(medic,g.entities,1/60),true);g.updateMedic(medic,g.entities,1);assert.ok(ally.hp>50);assert.equal(other.hp,50);
+ medic.healCooldown=0;ally.hp=50;g.updateMedic(medic,g.entities,1/60);g.damage(medic,1,1);g.updateMedic(medic,g.entities,1);assert.equal(medic.healing,null);assert.equal(ally.hp,50);
+});
+
+test('enemy deaths stop attacks, emit distinct sound cues and throw equipment',()=>{
+ const g=new Game().start();g.events=[];const e=g.spawnEnemyVariant(9,0,500);e.attack={timer:.5};g.damage(e,e.hp,1);
+ assert.equal(e.attack,null);assert.equal(e.deadAt,g.time);assert.ok(e.death);assert.ok(g.events.some(e=>e.type==='enemyDeath'));assert.ok(g.particles.some(p=>p.spriteName==='weapons'));
+ const tank=g.spawnUnit(6,-1,0,650);g.damage(tank,tank.hp,1);assert.ok(g.events.some(e=>e.type==='vehicleDeath'));assert.equal(g.delayed.length,3);
+});
+
+test('low health heartbeat is limited to one cue per second and stops after healing',()=>{
+ const g=new Game().start();g.events=[];g.player.hp=g.player.maxHp*.2;for(let i=0;i<125;i++)g.updatePlayer(1/60,{});
+ const count=g.events.filter(e=>e.type==='heartbeat').length;assert.equal(count,3);g.player.hp=g.player.maxHp;for(let i=0;i<120;i++)g.updatePlayer(1/60,{});assert.equal(g.events.filter(e=>e.type==='heartbeat').length,count);
+});
+
+test('the large weapon selector exposes all six slots without treating the battlefield as a slot',async()=>{
+ const {weaponPanelHit}=await import('../dist/combat-geometry.js');assert.deepEqual(weaponPanelHit(500,45),{header:true});assert.equal(weaponPanelHit(400,145),null);
+ for(let i=0;i<6;i++)assert.deepEqual(weaponPanelHit(360+i%2*161,130+Math.floor(i/2)*68,true),{slot:i});assert.equal(weaponPanelHit(800,350,true),null);
+});
+
+test('new waves reinforce active fronts without transferring existing troops',()=>{
+ const g=new Game().start(2);const existing=g.spawnUnit(7,1,0,1600);for(const e of g.entities)if(e.team<0&&e.lane===0)e.hp=0;g.money=20000;
+ assert.equal(g.dispatch(5),true);assert.equal(existing.lane,0);const wave=g.entities.filter(e=>e.team>0&&e.type==='unit'&&e!==existing);assert.ok(wave.every(e=>e.lane===1||e.lane===2));assert.equal(wave.length,17);
+});

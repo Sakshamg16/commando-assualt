@@ -16,12 +16,15 @@ Open http://127.0.0.1:4173. The static `dist/` directory can also be served by a
 
 - Five playable missions: Grassland Front, Frozen Front, Military Complex, Volcanic Siege, and The Last Stronghold.
 - One, two, three, three, and one combat fronts respectively; allied and enemy headquarters and four barbettes per side per front.
-- Jack and Mary, with idle, six running frames, crouch, jumping, aiming, firing, hit reactions, and defeat effects.
+- Jack and Mary, with articulated shoulders, elbows and wrists, measured weapon grips, stride/crouch poses, recoil, muzzle flashes, ejected casings and falling death animations.
 - Eleven reinforcement tiers: riflemen, assault soldiers, bazooka operators, cavalry, motorcycles, armored cars, medium tanks, heavy tanks, assault guns, VTOL fighters, and VTOL bombers.
 - Space dispatches every highlighted troop type together. The selected tier price buys the whole wave: the $20,000 wave sends 17 units across six types; the $75,000 wave sends all 27 units across eleven types.
 - Twenty-three named weapons plus the combat knife. Begin with the mission's pistol and rifle; earn stronger guns from defeated troops, vehicles, barbettes and bosses. Five firearm slots plus a retained knife; collecting into a full rack replaces the equipped firearm (or the last slot if the knife/pistol is selected).
 - Distinct electrical bolts, player-only tracking missiles, penetrating explosive shells, shotgun spreads, machinegun tracers, grenade volleys, limited drill thrust and combined gun/rocket fire. Enemy shots have finite travel and commit to their direction before firing.
 - Fortified towers resist small arms and outrange basic rifles. Mixed enemy formations, armor and aircraft require a sustained push with deployed troops; health and ammo rewards support that push.
+- Four progressive tower attacks per front: aimed cannon bursts, suppressive sweeps, marked mortar barrages and alternating rocket/plasma volleys.
+- Shield troopers with breakable directional guards, ballistic grenadiers, interruptible field medics and flame troopers with volatile fuel packs. New deployments concentrate on active fronts; existing troops, their shots and their explosions cannot attack another front.
+- Food and cartridge pickups, a low-health vignette and heartbeat, distinct infantry death voices and vehicle destruction sounds. A larger three-part HUD shows health/funds, the current gun/ammo and the map; hover or click the gun to open the weapon selector.
 - Seven boss types: Armored Helicopter, Sling Raider, Doomtraxx, Machinegun Robot, Crabocolypse, Hell Bearer, and Warlord Samurai.
 - Recruit, Regular, and Veteran difficulty; campaign unlocks and scores saved on this device; practice mode makes every mission immediately available.
 - Original layered music with five mission arrangements, weapon effects, explosions, pickups, alerts, separate volume controls, mute, and full screen.
@@ -34,7 +37,7 @@ Open http://127.0.0.1:4173. The static `dist/` directory can also be served by a
 | Jump | W or up arrow |
 | Crouch / drop to lower front | S/down; tap twice to drop |
 | Aim / shoot | Mouse / left click |
-| Change weapon | Control, Q/E, mouse wheel, 1–6, or click a weapon slot |
+| Change weapon | Control, Q/E, mouse wheel, 1–6, or hover/click the current gun and choose a slot |
 | Deploy all highlighted troops | Space |
 | Choose highest reinforcement tier | Click its card; AUTO highlights the full affordable wave |
 | Deploy wave by mouse | Double-click a tier card or click the deployment prompt |
@@ -48,7 +51,7 @@ This version targets desktop keyboard and mouse play. A browser requires an init
 - `dist/index.html`, `dist/style.css`: game menus, mission briefing, armory, controls and settings.
 - `dist/app.js`: input, UI, save data and the game loop.
 - `dist/simulation.js`: movement, squads, weapons, collisions, combat economy, waves, bosses and mission outcomes.
-- `dist/render.js`, `dist/assets.js`: drawing, animation, measured atlas cropping and effects.
+- `dist/render.js`, `dist/actor-renderer.js`, `dist/combat-geometry.js`, `dist/assets.js`: drawing, animation, measured atlas cropping and effects.
 - `dist/audio.js`: original procedural score and sound effects.
 - `dist/data.js`: mission, weapon, unit, boss and difficulty definitions.
 - `dist/assets/`: all runtime art and measured crop metadata. No game asset is referenced from outside the project.

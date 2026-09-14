@@ -32,6 +32,9 @@ WEAPONS.forEach((w,i)=>{w.sprite=i;w.range=gunRanges[w.kind];w.structure=gunStru
 // Long-range fire belongs to earned specialist weapons and deployed artillery.
 WEAPONS.find(w=>w.id==='precision').range=555;
 WEAPONS.find(w=>w.id==='dragon').damage=510;
+// Measured grip and muzzle locations on the cropped weapon artwork.
+const weaponRig=[[0.2,0.5,0.36,0.5,1,0.5,0.2887],[0.19,0.7,0.4,0.54,0.98,0.25,0.753],[0.43,0.69,0.71,0.39,0.98,0.26,0.5817],[0.1,0.77,0.6,0.54,0.99,0.21,0.4118],[0.31,0.81,0.55,0.77,0.99,0.35,0.5081],[0.14,0.79,0.53,0.6,0.94,0.31,0.5485],[0.27,0.53,0.49,0.36,0.99,0.2,1.172],[0.29,0.79,0.66,0.56,0.99,0.33,0.5333],[0.3,0.79,0.58,0.61,0.99,0.36,0.4423],[0.16,0.77,0.42,0.47,0.99,0.22,0.7314],[0.31,0.79,0.7,0.57,0.99,0.3,0.4728],[0.33,0.76,0.7,0.48,0.99,0.21,0.3913],[0.1,0.78,0.59,0.72,0.98,0.42,0.6769],[0.18,0.7,0.58,0.74,0.95,0.43,0.7371],[0.13,0.79,0.37,0.5,0.99,0.31,0.5],[0.32,0.82,0.67,0.57,0.99,0.3,0.5],[0.19,0.78,0.48,0.81,0.98,0.32,0.8551],[0.28,0.66,0.58,0.68,0.99,0.36,0.6473],[0.34,0.69,0.68,0.53,0.99,0.29,0.3921],[0.24,0.84,0.49,0.76,0.99,0.35,0.7124],[0.26,0.71,0.6,0.52,0.99,0.3,1.1508],[0.32,0.74,0.65,0.5,0.99,0.32,0.4468],[0.2,0.65,0.53,0.7,0.99,0.31,0.8559],[0.19,0.76,0.51,0.63,0.99,0.36,0.6982]];
+WEAPONS.forEach((w,i)=>{const [gx,gy,sx,sy,mx,my,aspect]=weaponRig[i];w.visual={gx,gy,sx,sy,mx,my,aspect};});
 export const WEAPON_MAP=Object.fromEntries(WEAPONS.map(w=>[w.id,w]));
 const unit=(id,name,cost,count,hp,speed,range,damage,rate,sprite,extra={})=>({id,name,cost,count,hp,speed,range,damage,rate,sprite,...extra});
 export const UNITS=[
@@ -48,7 +51,7 @@ export const UNITS=[
  unit('bomber','VTOL bombers',75000,2,3100,65,510,285,.8,7,{air:true,splash:120,w:198,h:93}),
 ];
 // Reinforcements can hold a front under sustained turret fire. These values apply to both armies.
-UNITS.forEach(u=>{u.hp=Math.round(u.hp*1.85);if(u.sprite>=2)u.damage=Math.round(u.damage*1.4);if(['armored','medium','heavy'].includes(u.id))u.range+=90;});
+UNITS.forEach(u=>{u.hp=Math.round(u.hp*1.85);u.w=Math.round(u.w*1.18);u.h=Math.round(u.h*(u.sprite<0?1.4:1.18));if(u.sprite>=2)u.damage=Math.round(u.damage*1.4);if(['armored','medium','heavy'].includes(u.id))u.range+=90;});
 export const BOSSES=[
  {id:'helicopter',name:'Armored Helicopter',sprite:8,hp:3600,w:235,h:138,speed:34,range:600,damage:35,rate:.18,air:true},
  {id:'sling',name:'Sling Raider',sprite:9,hp:4800,w:233,h:138,speed:28,range:490,damage:90,rate:.5,splash:60},
@@ -68,7 +71,7 @@ export const MISSIONS=[
  mission(4,'Final Battle','The Last Stronghold',1,75000,['desert','avenger','double','dominator','dragon'],[2,3,6],'#c3a5c1','One final headquarters beneath the frozen volcanoes. Destroy the Warlord Samurai and finish the assault.'),
 ];
 export const DIFFICULTY={recruit:{name:'Recruit',enemy:.72,income:1.35,damage:.7,hitGrace:.3,wave:1.2},regular:{name:'Regular',enemy:1,income:1,damage:1,hitGrace:.22,wave:1},veteran:{name:'Veteran',enemy:1.3,income:.9,damage:1.25,hitGrace:.16,wave:.84}};
-export const LANE_HEIGHT=185;
+export const LANE_HEIGHT=210;
 export const GRAVITY=1650;
 export const INVENTORY_SIZE=6; // Five firearms, plus the retained knife utility slot.
 // Each formation's highest tier launches a complete mixed wave through that tier.
@@ -79,7 +82,7 @@ export const ENEMY_FORMATIONS=[
  [[5,1],[4,2],[7,1],[6,5],[9,2],[8,4],[10,2],[7,6]],
  [[5,2],[4,6],[7,1],[9,2],[8,4],[7,6],[10,5],[8,7]],
 ];
-export const VIEW={w:1024,h:768,top:91,bottom:648};
+export const VIEW={w:1024,h:768,top:112,bottom:648};
 export const WORLD_WIDTH=3200;
 export const formatMoney=n=>'$'+Math.floor(n).toLocaleString('en-US');
 export const ENEMIES=[
@@ -91,4 +94,18 @@ export const ENEMIES=[
  {name:'Boxer',enemyRow:4,hp:710,speed:125,range:59,damage:76,rate:.37,melee:true,w:42,h:72},
  {name:'Patrolman',enemyRow:5,hp:240,speed:79,range:390,damage:25,rate:.27,weapon:'sg200',w:34,h:59},
  {name:'Rifleman',enemyRow:5,hp:195,speed:68,range:345,damage:20,rate:.4,weapon:'stingfire',w:34,h:58},
+ {name:'Shield trooper',rigRow:4,role:'shield',hp:470,speed:60,range:290,damage:26,rate:2.1,burstCount:4,windupTime:.45,weapon:'catcher',w:45,h:85},
+ {name:'Grenadier',rigRow:5,role:'grenadier',hp:340,speed:63,range:455,damage:96,rate:3.1,burstCount:2,burstGap:.25,windupTime:.8,weapon:'moonshadow',attackKind:'grenade',splash:65,w:43,h:81},
+ {name:'Field medic',rigRow:6,role:'medic',hp:310,speed:76,range:300,damage:19,rate:1.4,weapon:'cult',w:42,h:80},
+ {name:'Flame trooper',rigRow:7,role:'flamer',hp:580,speed:69,range:235,damage:33,rate:2.7,burstCount:6,burstGap:.12,windupTime:.6,weapon:'dragon',attackKind:'flame',splash:31,w:46,h:88},
+];
+ENEMIES.forEach(e=>{if(e.enemyRow!==undefined){e.w=Math.round(e.w*1.18);e.h=Math.round(e.h*1.22);}});
+
+// Emplacements are encountered in this order on each front. The quiet recovery
+// after each committed volley is the player's opening to advance.
+export const TOWER_ATTACKS=[
+ {name:'Cannon barbette',pattern:'burst',range:610,rate:2.5,burstCount:3,burstGap:.2,windupTime:.7,attackKind:'cannon',splash:0},
+ {name:'Suppressor barbette',pattern:'sweep',range:620,rate:2.9,burstCount:6,burstGap:.12,windupTime:.85,attackKind:'heavy-bullet',splash:0},
+ {name:'Mortar barbette',pattern:'mortar',range:635,rate:3.3,burstCount:3,burstGap:.28,windupTime:1.1,attackKind:'grenade',splash:65},
+ {name:'Siege barbette',pattern:'siege',range:650,rate:3.1,burstCount:4,burstGap:.21,windupTime:1,attackKind:'rocket',splash:46},
 ];
