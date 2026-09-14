@@ -11,7 +11,7 @@ export class Game {
  random(){this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0;return this.seed/4294967296;}
  ground(x,lane=0){const y=800-lane*LANE_HEIGHT;if(this.mission.id===0)return y-48*Math.sin(clamp((x-600)/2000,0,1)*Math.PI*2)-28*Math.sin(x/450);if(this.mission.id===4)return y-22*Math.sin(x/420);return y;}
  start(index=0,difficulty='regular',character=0){
-  this.mission=MISSIONS[clamp(index,0,4)];this.difficulty=DIFFICULTY[difficulty]||DIFFICULTY.regular;this.character=character;this.phase='playing';this.time=0;this.nextId=1;this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.events=[];this.money=this.mission.money;this.score=0;this.lives=3;this.selectedUnit=-1;this.deployCooldown=0;this.enemyTimer=3;this.bossTimer=65;this.bossCursor=0;this.bossCount=0;this.wave=0;this.rewardKills=0;this.weaponDrops=0;this.samuraiSpawned=false;this.respawnTimer=0;this.screenShake=0;this.banner={text:'MISSION START',detail:this.mission.setting,t:3};this.stats={kills:0,deployments:0,earned:0,damage:0,playerDamage:0,armyDamage:0,defenseDamage:0,weaponsCollected:0};
+  this.mission=MISSIONS[clamp(index,0,4)];this.difficulty=DIFFICULTY[difficulty]||DIFFICULTY.regular;this.character=character;this.phase='playing';this.time=0;this.nextId=1;this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.events=[];this.money=this.mission.money;this.score=0;this.lives=3;this.selectedUnit=-1;this.deployCooldown=0;this.enemyTimer=3;this.bossTimer=65;this.bossCursor=0;this.bossCount=0;this.wave=0;this.rewardKills=0;this.weaponDrops=0;this.samuraiSpawned=false;this.respawnTimer=0;this.screenShake=0;this.banner={text:'MISSION START',detail:this.mission.setting,t:3};this.stats={kills:0,deployments:0,unitsDeployed:0,earned:0,damage:0,playerDamage:0,armyDamage:0,defenseDamage:0,weaponsCollected:0};
   this.loadout=['knife',...this.mission.loadout.slice(0,2),null,null,null];this.ammo=Object.fromEntries(this.loadout.filter(Boolean).map(id=>[id,WEAPON_MAP[id].ammo]));this.weaponSlot=2;
   this.player={id:0,team:1,type:'player',x:235,y:this.ground(235),vx:0,vy:0,w:34,h:64,hp:440+this.mission.id*80,maxHp:440+this.mission.id*80,facing:1,lane:0,grounded:true,drop:0,invulnerable:2,cooldown:0,frame:0,flash:0,crouch:false,alive:true};
   this.camera={x:0,y:this.player.y-450};
@@ -28,14 +28,22 @@ export class Game {
  emit(type,data={}){this.events.push({type,...data});}
  toast(text,x=this.player?.x||0,y=this.player?.y-75||0,color='#f5d475'){this.texts.push({text,x,y,life:1.7,color});}
  bestUnit(){let best=-1;UNITS.forEach((u,i)=>{if(this.money>=u.cost)best=i;});return best;}
+ deploymentPreview(index=this.selectedUnit>=0?this.selectedUnit:this.bestUnit()){
+  const u=UNITS[index];if(!u)return {tier:-1,cost:0,types:0,units:0,affordable:false};
+  return {tier:index,cost:u.cost,types:index+1,units:UNITS.slice(0,index+1).reduce((n,type)=>n+type.count,0),affordable:this.money>=u.cost};
+ }
  dispatch(index=this.selectedUnit>=0?this.selectedUnit:this.bestUnit()){
   if(this.phase!=='playing'||this.deployCooldown>0)return false;
   const u=UNITS[index];if(!u||this.money<u.cost){this.toast('INSUFFICIENT FUNDS');this.emit('deny');return false;}
   const lanes=[];for(let l=0;l<this.mission.lanes;l++)if(this.entities.some(e=>e.type==='base'&&e.team===1&&e.lane===l&&e.hp>0))lanes.push(l);
   if(!lanes.length)return false;
-  this.money-=u.cost;this.deployCooldown=1.5;this.stats.deployments++;
-  for(let i=0;i<u.count;i++){const lane=lanes[(i+this.stats.deployments-1)%lanes.length];this.spawnUnit(index,1,lane,210-i*44);}
-  this.toast(`${u.name.toUpperCase()} DEPLOYED`);this.emit('deploy');return true;
+  // The displayed tier price buys the entire highlighted wave through that tier.
+  this.money-=u.cost;this.deployCooldown=1.5;this.stats.deployments++;let total=0;
+  for(let type=0;type<=index;type++)for(let i=0;i<UNITS[type].count;i++){
+   const lane=lanes[(total+this.stats.deployments-1)%lanes.length];this.spawnUnit(type,1,lane,210-i*40-(type%3)*18);total++;
+  }
+  this.stats.unitsDeployed=(this.stats.unitsDeployed||0)+total;
+  this.toast(`${total} UNITS DEPLOYED`);this.emit('deploy');return true;
  }
  spawnUnit(index,team,lane=0,x=team>0?190:WORLD_WIDTH-180,overrides={}){
   const u=UNITS[clamp(index,0,10)],scale=team<0?this.difficulty.enemy:1;
@@ -143,14 +151,16 @@ export class Game {
   if(this.enemyTimer<=0&&bases.length){
    const formations=ENEMY_FORMATIONS[this.mission.id],formation=formations[this.wave%formations.length];
    const escalation=1+Math.min(.65,Math.floor(this.wave/8)*.12);
-   // A reinforcement group is shared across surviving fronts, like allied deployments.
-   formation.forEach((index,i)=>{const base=bases[(this.wave+i)%bases.length];
-    if(this.entities.filter(e=>e.type==='unit'&&e.team<0&&e.lane===base.lane&&e.hp>0).length>=18)return;
-    const e=this.spawnUnit(index,-1,base.lane,WORLD_WIDTH-225+i*42);e.hp*=escalation;e.maxHp=e.hp;
-   });
+   // Enemy waves use the same cumulative tiers, shared across surviving fronts.
+   const tier=Math.max(...formation);let ordinal=0;
+   for(let index=tier;index>=0;index--)for(let i=0;i<UNITS[index].count;i++){
+    const base=bases[(this.wave+ordinal++)%bases.length];
+    if(this.entities.filter(e=>e.type==='unit'&&e.team<0&&e.lane===base.lane&&e.hp>0).length>=36)continue;
+    const e=this.spawnUnit(index,-1,base.lane,WORLD_WIDTH-225+i*36+(index%3)*18);e.hp*=escalation;e.maxHp=e.hp;
+   }
    if(this.mission.id>0&&this.wave%2===1){const base=bases[this.wave%bases.length];this.spawnEnemyVariant((this.wave+base.lane)%ENEMIES.length,base.lane,WORLD_WIDTH-330);}
    this.wave++;
-   this.enemyTimer=Math.max(7.8,11.5-this.mission.id*.45-Math.floor(this.wave/8)*.5)*this.difficulty.wave;
+   this.enemyTimer=Math.max(22,30-this.mission.id*.75-Math.floor(this.wave/8))*this.difficulty.wave;
    if(this.wave%8===0){this.banner={text:'ENEMY ARMY REINFORCED',detail:'ARMORED FORMATIONS INBOUND',t:2.5};this.emit('warning');}
   }
   if(this.bossTimer<=0&&bases.length&&this.bossCursor<this.mission.bosses.length){const index=this.mission.bosses[this.bossCursor++];if(index!==6||!this.samuraiSpawned)this.spawnBoss(index,bases[(this.bossCursor-1)%bases.length].lane);this.bossTimer=this.mission.id<2?95:80;}
@@ -247,11 +257,11 @@ export class Game {
   if(e.type==='player'&&(!e.alive||e.invulnerable>0))return 0;
   const dealt=Math.min(e.hp,amount);e.hp-=dealt;e.flash=.09;
   if(e.type==='player'){e.invulnerable=this.difficulty.hitGrace;this.emit('hurt');this.screenShake=Math.max(this.screenShake,1.8);}
-  if(team>0){const earned=dealt*.9*this.difficulty.income*(shooter==='player'?1:.4);this.money+=earned;this.stats.earned+=earned;this.stats.damage+=dealt;if(shooter==='player')this.stats.playerDamage+=dealt;else if(shooter==='unit')this.stats.armyDamage+=dealt;else this.stats.defenseDamage+=dealt;this.score+=Math.floor(dealt*2);}
+  if(team>0){const earned=dealt*.35*this.difficulty.income*(shooter==='player'?1:.25);this.money+=earned;this.stats.earned+=earned;this.stats.damage+=dealt;if(shooter==='player')this.stats.playerDamage+=dealt;else if(shooter==='unit')this.stats.armyDamage+=dealt;else this.stats.defenseDamage+=dealt;this.score+=Math.floor(dealt*2);}
   if(e.hp<=0){e.deadAt=this.time;this.spark(e.x,e.y-e.h*.45,e.type==='unit'&&e.sprite<0?'#e4b087':'#f8c15a',18);this.emit(e.type==='player'?'death':'explosion',{large:e.type==='boss'||e.type==='base'});
    if(e.type==='player'){e.alive=false;this.lives--;this.respawnTimer=2;this.toast('COMMANDO DOWN',e.x,e.y-110,'#ffb391');return dealt;}
    this.screenShake=Math.max(this.screenShake,e.type==='base'||e.type==='boss'?8:2);
-   if(team>0){this.stats.kills++;const bounty=e.type==='boss'?12000:e.type==='base'?8500:e.type==='turret'?1800:Math.round(e.maxHp*1.5);this.money+=bounty;this.score+=bounty;this.stats.earned+=bounty;this.toast('+'+bounty,e.x,e.y-e.h);if(this.random()<.36||e.type==='turret')this.pickups.push({x:e.x-24,y:this.ground(e.x,e.lane)-19,type:this.random()<.4?'health':'ammo',life:65});
+   if(team>0){this.stats.kills++;const bounty=e.type==='boss'?12000:e.type==='base'?8500:e.type==='turret'?1800:Math.round(e.maxHp*.28);this.money+=bounty;this.score+=bounty;this.stats.earned+=bounty;this.toast('+'+bounty,e.x,e.y-e.h);if(this.random()<.36||e.type==='turret')this.pickups.push({x:e.x-24,y:this.ground(e.x,e.lane)-19,type:this.random()<.4?'health':'ammo',life:65});
     this.rewardKills++;
     if(['turret','base','boss'].includes(e.type)){this.pickups.push({x:e.x-46,y:this.ground(e.x,e.lane)-19,type:'health',life:90},{x:e.x+38,y:this.ground(e.x,e.lane)-19,type:'ammo',life:90});}
     if(e.type==='boss')this.dropWeaponReward(e,true);
@@ -273,5 +283,5 @@ export class Game {
    item.life=0;this.emit('pickup');
   }this.pickups=this.pickups.filter(i=>i.life>0);}
  updateEffects(dt){for(const p of this.particles){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(!p.blast)p.vy+=100*dt;}this.particles=this.particles.filter(p=>p.life>0).slice(-500);for(const t of this.texts){t.life-=dt;t.y-=22*dt;}this.texts=this.texts.filter(t=>t.life>0);}
- snapshot(){return {phase:this.phase,mission:this.mission.id,time:Math.round(this.time*10)/10,money:Math.floor(this.money||0),player:{x:Math.round(this.player?.x||0),y:Math.round(this.player?.y||0),hp:Math.round(this.player?.hp||0),lane:this.player?.lane,weapon:this.weapon?.name},alliedHQ:this.entities.filter(e=>e.type==='base'&&e.team>0&&e.hp>0).length,enemyHQ:this.entities.filter(e=>e.type==='base'&&e.team<0&&e.hp>0).length,allies:this.entities.filter(e=>e.type==='unit'&&e.team>0&&e.hp>0).length,enemies:this.entities.filter(e=>e.team<0&&e.hp>0).length,loadout:(this.loadout||[]).map(id=>id?WEAPON_MAP[id].name:null),wave:this.wave,...this.stats};}
+ snapshot(){return {phase:this.phase,mission:this.mission.id,time:Math.round(this.time*10)/10,money:Math.floor(this.money||0),player:{x:Math.round(this.player?.x||0),y:Math.round(this.player?.y||0),hp:Math.round(this.player?.hp||0),lane:this.player?.lane,weapon:this.weapon?.name},alliedHQ:this.entities.filter(e=>e.type==='base'&&e.team>0&&e.hp>0).length,enemyHQ:this.entities.filter(e=>e.type==='base'&&e.team<0&&e.hp>0).length,allies:this.entities.filter(e=>e.type==='unit'&&e.team>0&&e.hp>0).length,enemies:this.entities.filter(e=>e.team<0&&e.hp>0).length,loadout:(this.loadout||[]).map(id=>id?WEAPON_MAP[id].name:null),wave:this.wave,reinforcements:this.deploymentPreview(),...this.stats};}
 }

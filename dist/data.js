@@ -71,7 +71,7 @@ export const DIFFICULTY={recruit:{name:'Recruit',enemy:.72,income:1.35,damage:.7
 export const LANE_HEIGHT=185;
 export const GRAVITY=1650;
 export const INVENTORY_SIZE=6; // Five firearms, plus the retained knife utility slot.
-// Ordered mixed formations guarantee vehicles appear instead of relying on a low random roll.
+// Each formation's highest tier launches a complete mixed wave through that tier.
 export const ENEMY_FORMATIONS=[
  [[0,0],[4,0],[5,1],[2,0,0],[6,1],[3,3,0],[5,4],[6,2]],
  [[1,0],[4,4],[6,2],[3,1,0],[5,4],[7,2],[6,1],[7,4]],

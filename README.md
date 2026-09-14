@@ -17,7 +17,8 @@ Open http://127.0.0.1:4173. The static `dist/` directory can also be served by a
 - Five playable missions: Grassland Front, Frozen Front, Military Complex, Volcanic Siege, and The Last Stronghold.
 - One, two, three, three, and one combat fronts respectively; allied and enemy headquarters and four barbettes per side per front.
 - Jack and Mary, with idle, six running frames, crouch, jumping, aiming, firing, hit reactions, and defeat effects.
-- Eleven purchasable reinforcement groups: riflemen, assault soldiers, bazooka operators, cavalry, motorcycles, armored cars, medium tanks, heavy tanks, assault guns, VTOL fighters, and VTOL bombers.
+- Eleven reinforcement tiers: riflemen, assault soldiers, bazooka operators, cavalry, motorcycles, armored cars, medium tanks, heavy tanks, assault guns, VTOL fighters, and VTOL bombers.
+- Space dispatches every highlighted troop type together. The selected tier price buys the whole wave: the $20,000 wave sends 17 units across six types; the $75,000 wave sends all 27 units across eleven types.
 - Twenty-three named weapons plus the combat knife. Begin with the mission's pistol and rifle; earn stronger guns from defeated troops, vehicles, barbettes and bosses. Five firearm slots plus a retained knife; collecting into a full rack replaces the equipped firearm (or the last slot if the knife/pistol is selected).
 - Distinct electrical bolts, player-only tracking missiles, penetrating explosive shells, shotgun spreads, machinegun tracers, grenade volleys, limited drill thrust and combined gun/rocket fire. Enemy shots have finite travel and commit to their direction before firing.
 - Fortified towers resist small arms and outrange basic rifles. Mixed enemy formations, armor and aircraft require a sustained push with deployed troops; health and ammo rewards support that push.
@@ -34,9 +35,9 @@ Open http://127.0.0.1:4173. The static `dist/` directory can also be served by a
 | Crouch / drop to lower front | S/down; tap twice to drop |
 | Aim / shoot | Mouse / left click |
 | Change weapon | Control, Q/E, mouse wheel, 1–6, or click a weapon slot |
-| Deploy selected squad | Space |
-| Select reinforcement | Click its card; AUTO selects strongest affordable group |
-| Deploy by mouse | Double-click its card |
+| Deploy all highlighted troops | Space |
+| Choose highest reinforcement tier | Click its card; AUTO highlights the full affordable wave |
+| Deploy wave by mouse | Double-click a tier card or click the deployment prompt |
 | Pause | Escape or P |
 | Mute / full screen | M / F |
 

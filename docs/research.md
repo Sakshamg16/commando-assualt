@@ -21,7 +21,7 @@ Research date: 14 September 2026. The user confirmed **Commando Assault**, not C
 | 4 | Volcano, lava and dark rocky platforms | 3 | 75,000 |
 | Final Battle | Snow near volcanic mountains | 1 | 75,000 |
 
-Reinforcements retain the documented 1,000 / 5,000 / 7,500 / 10,000 / 15,000 / 20,000 / 25,000 / 30,000 / 40,000 / 50,000 / 75,000 costs. Infantry/cavalry/motorcycle groups contain three units; armor and aircraft groups contain two.
+Reinforcement tier thresholds retain the documented 1,000 / 5,000 / 7,500 / 10,000 / 15,000 / 20,000 / 25,000 / 30,000 / 40,000 / 50,000 / 75,000 costs. Each included infantry/cavalry/motorcycle cohort contains three units; armor and aircraft cohorts contain two. The user clarified that Space releases every highlighted troop type. This revision treats the selected threshold as the total price for the whole highlighted wave, including every lower tier. The UI previews the exact wave count and total charge.
 
 ## Original implementation choices
 

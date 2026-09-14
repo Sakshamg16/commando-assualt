@@ -4,8 +4,14 @@ import {Game,segmentHit} from '../dist/simulation.js';
 import {MISSIONS,UNITS,WEAPONS,WEAPON_MAP,VIEW} from '../dist/data.js';
 const step=(g,n,input={})=>{for(let i=0;i<n;i++)g.update(1/60,input);};
 test('all five missions create the correct fronts, funds, HQs, barbettes and weapons',()=>{for(const m of MISSIONS){const g=new Game().start(m.id);assert.equal(g.money,m.money);for(const team of [1,-1]){assert.equal(g.entities.filter(e=>e.type==='base'&&e.team===team).length,m.lanes);assert.equal(g.entities.filter(e=>e.type==='turret'&&e.team===team).length,m.lanes*4);}assert.deepEqual(g.loadout,['knife',...m.loadout.slice(0,2),null,null,null]);}});
-test('each of the eleven squads spends its own cost and deploys its advertised cohort across fronts',()=>{for(let i=0;i<UNITS.length;i++){const g=new Game().start(2);g.money=100000;assert.equal(g.dispatch(i),true);assert.equal(g.money,100000-UNITS[i].cost);const allies=g.entities.filter(e=>e.team>0&&e.type==='unit');assert.equal(allies.length,UNITS[i].count);assert.ok(new Set(allies.map(e=>e.lane)).size>=2);assert.equal(g.dispatch(i),false);}});
+test('each reinforcement tier deploys every highlighted cohort for one wave price',()=>{for(let i=0;i<UNITS.length;i++){const g=new Game().start(2);g.money=UNITS[i].cost;const preview=g.deploymentPreview();assert.equal(preview.tier,i);assert.equal(g.dispatch(),true);assert.equal(g.money,0);const allies=g.entities.filter(e=>e.team>0&&e.type==='unit');assert.equal(allies.length,preview.units);for(let type=0;type<=i;type++)assert.equal(allies.filter(e=>e.unitIndex===type).length,UNITS[type].count);assert.equal(allies.some(e=>e.unitIndex>i),false);assert.ok(new Set(allies.map(e=>e.lane)).size>=2);assert.equal(g.stats.deployments,1);assert.equal(g.stats.unitsDeployed,preview.units);assert.equal(g.dispatch(i),false);}});
 test('deployment rejects insufficient funds without mutating the battle',()=>{const g=new Game().start();g.money=999;const n=g.entities.length;assert.equal(g.dispatch(0),false);assert.equal(g.money,999);assert.equal(g.entities.length,n);});
+
+test('manual tier selection highlights and sends its full wave without spending on higher tiers',()=>{
+ const g=new Game().start();g.money=75000;g.selectedUnit=2;assert.deepEqual(g.deploymentPreview(),{tier:2,cost:7500,types:3,units:9,affordable:true});
+ assert.equal(g.dispatch(),true);assert.equal(g.money,67500);assert.equal(g.entities.filter(e=>e.team>0&&e.type==='unit').length,9);
+ g.money=7000;assert.equal(g.deploymentPreview().affordable,false);
+});
 test('movement follows slopes, jumping reaches upper platforms and drop descends one floor',()=>{const a=new Game().start(0);step(a,60,{right:true});assert.ok(a.player.x>400);assert.ok(Math.abs(a.player.y-a.ground(a.player.x))<.01);const g=new Game().start(2);step(g,1,{jump:true});step(g,90);assert.equal(g.player.lane,1);assert.equal(g.player.grounded,true);g.dropDown();step(g,80);assert.equal(g.player.lane,0);assert.equal(g.player.grounded,true);});
 test('swept collision catches fast bullets without tunneling',()=>{assert.ok(segmentHit(0,5,1000,5,100,0,110,10)!==false);assert.equal(segmentHit(0,15,1000,15,100,0,110,10),false);});
 test('all weapons have distinct usable data, consume ammo and damage a hostile target',()=>{assert.equal(WEAPONS.length,24);for(const w of WEAPONS){const g=new Game().start();g.entities=[];g.loadout=['knife',w.id];g.weaponSlot=1;g.ammo[w.id]=w.ammo;const target=g.spawnUnit(7,-1,0,g.player.x+(w.range&&w.range<150?48:180));target.speed=0;target.range=0;target.hp=target.maxHp=100000;g.player.aim=Math.atan2(target.y-43-(g.player.y-43),target.x-g.player.x);g.firePlayer();for(let i=0;i<90;i++)g.updateBullets(1/60);assert.ok(target.hp<100000,`${w.id} should deal damage`);if(Number.isFinite(w.ammo))assert.equal(g.ammo[w.id],w.ammo-1);}});
@@ -118,7 +124,7 @@ test('crouching avoids a committed horizontal burst and towers respect the occup
 test('enemy formations share a wave across fronts instead of multiplying it by floor count',()=>{
  const g=new Game().start(2);g.entities=g.entities.filter(e=>e.type==='base'||e.type==='turret');g.enemyTimer=0;
  g.updateSpawns(1/60);const units=g.entities.filter(e=>e.type==='unit');
- assert.equal(units.length,2);assert.equal(new Set(units.map(e=>e.lane)).size,2);
+ assert.equal(units.length,6);assert.equal(new Set(units.map(e=>e.lane)).size,3);
 });
 
 test('large deployed armies do not remove live headquarters during debris cleanup',()=>{
