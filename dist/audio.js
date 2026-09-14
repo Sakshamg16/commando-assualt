@@ -25,8 +25,9 @@ export class AudioEngine {
  event(e){if(!this.ctx||this.muted)return;const t=this.ctx.currentTime;
   if(e.type==='shot'){
    if(!e.player&&t-this.lastEnemyShot<.1)return;if(!e.player)this.lastEnemyShot=t;const g=e.player?1:.35;
-   if(['rocket','cannon','grenade','shell'].includes(e.kind)){this.hiss(.18,.65*g,900);this.tone(115,.17,'sawtooth',.35*g,t,this.fxBus,35);}
-   else if(e.kind==='electric'){this.tone(160,.22,'sawtooth',.2*g,t,this.fxBus,1400);this.hiss(.12,.14,6000);}
+   if(['rocket','cannon','grenade','shell','bomb'].includes(e.kind)){this.hiss(.18,.65*g,900);this.tone(115,.17,'sawtooth',.35*g,t,this.fxBus,35);}
+   else if(['electric','plasma','orb'].includes(e.kind)){this.tone(160,.22,'sawtooth',.2*g,t,this.fxBus,1400);this.hiss(.12,.14*g,6000);}
+   else if(e.kind==='heavy-bullet'){this.hiss(.08,.45*g,2100);this.tone(130,.06,'square',.19*g,t,this.fxBus,42);}
    else if(e.kind==='flame'){this.hiss(.07,.25*g,1200);}
    else if(e.kind==='shotgun'||e.kind==='spread'){this.hiss(.16,.55*g,3600);this.tone(135,.1,'triangle',.2*g,t,this.fxBus,42);}
    else{this.hiss(.048,.38*g,3300);this.tone(190,.038,'square',.13*g,t,this.fxBus,60);}

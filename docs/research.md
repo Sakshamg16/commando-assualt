@@ -32,3 +32,22 @@ The engine uses fixed 60 Hz updates, swept projectile collision, independent pro
 Art uses newly generated military cartoon raster sprites with dark outlines, exaggerated soldier proportions and detailed painted equipment. The provided bounds and alpha masks avoid atlas bleed. Backgrounds and ground materials are separately generated. All prompts are saved in `art-prompts/`.
 
 Known departures: art and map coordinates are approximate; enemy timing and weapon balance are new; individual enemy attack animations are newly authored; soundtrack and effects are newly composed/synthesized rather than matched recordings.
+
+## Gameplay revision: reference observations
+
+The second pass focused on combat behavior in LogixGenic's full-game recording. These are targeted visual observations, including short continuous passages; this is not a claim to have watched every second of the 92-minute recording.
+
+| Recording time | Observation used in this revision |
+| --- | --- |
+| 00:20–00:40 | Shaped HQ/barbette icons on the minimap; shotgun and rocket ammunition; early turret fire costs health while towers survive sustained attacks. |
+| 01:28–01:51 | ALX uses bright jagged electrical effects; jumping/somersaulting keeps the commando and ground in frame; helicopter arrival and visible airborne fire. |
+| 02:53 | A live barbette retains substantial health amid destroyed armor. |
+| 09:16–09:46 | Snow-platform jumps keep the landing surface visible. Mixed tanks/bikes and large orange/yellow projectiles make the two fronts visually readable. |
+| 24:11–25:24 | Industrial platforms, grenade/projectile volleys and large orange penetrating shells; allied armor forms the forward line. |
+| 51:07 | Volcanic front with armor, tower destruction and prominent explosive effects. |
+| 1:21:02 and 1:24:13 | Final snowy/volcanic front, persistent fortified barbettes, dense armor and heavy-weapon fire. |
+| 1:27:05–1:29:20 | Continued heavy exchanges, orange fire plumes, bright tracers and sustained fire against the final HQ. |
+
+The developer listing confirms Q/E and wheel switching. The footage and mission roster show five firearms supplied initially. At the user's explicit request this version instead starts with a pistol and rifle and awards the remaining weapons through kills. It uses a bounded rack of five firearms plus the retained knife. The footage's starting loadout does not establish an exact maximum inventory or replacement policy; the rack capacity and full-rack replacement rule here are explicit reconstruction choices.
+
+Grounded camera anchoring, shorter jump arcs, fixed-direction enemy bursts with a firing cue, finite ranges, armor resistance, stronger HQ/barbette health, and mixed formations implement the reported gameplay corrections. Only the player's C25 Marrugo retains homing. Specific numerical values, wave timing and boss spread angles are authored, not measurements extracted from Flash. No footage, extracted sprites or commercial audio is bundled in the game.

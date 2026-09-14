@@ -18,7 +18,9 @@ Open http://127.0.0.1:4173. The static `dist/` directory can also be served by a
 - One, two, three, three, and one combat fronts respectively; allied and enemy headquarters and four barbettes per side per front.
 - Jack and Mary, with idle, six running frames, crouch, jumping, aiming, firing, hit reactions, and defeat effects.
 - Eleven purchasable reinforcement groups: riflemen, assault soldiers, bazooka operators, cavalry, motorcycles, armored cars, medium tanks, heavy tanks, assault guns, VTOL fighters, and VTOL bombers.
-- Twenty-three named weapons plus the combat knife; mission loadouts and four special weapon pickups. Includes electrical projectiles, tracking missiles, penetrating explosive shells, shotguns, machine guns, grenade volleys, drill thrust, and combined gun/rocket fire.
+- Twenty-three named weapons plus the combat knife. Begin with the mission's pistol and rifle; earn stronger guns from defeated troops, vehicles, barbettes and bosses. Five firearm slots plus a retained knife; collecting into a full rack replaces the equipped firearm (or the last slot if the knife/pistol is selected).
+- Distinct electrical bolts, player-only tracking missiles, penetrating explosive shells, shotgun spreads, machinegun tracers, grenade volleys, limited drill thrust and combined gun/rocket fire. Enemy shots have finite travel and commit to their direction before firing.
+- Fortified towers resist small arms and outrange basic rifles. Mixed enemy formations, armor and aircraft require a sustained push with deployed troops; health and ammo rewards support that push.
 - Seven boss types: Armored Helicopter, Sling Raider, Doomtraxx, Machinegun Robot, Crabocolypse, Hell Bearer, and Warlord Samurai.
 - Recruit, Regular, and Veteran difficulty; campaign unlocks and scores saved on this device; practice mode makes every mission immediately available.
 - Original layered music with five mission arrangements, weapon effects, explosions, pickups, alerts, separate volume controls, mute, and full screen.
@@ -31,7 +33,7 @@ Open http://127.0.0.1:4173. The static `dist/` directory can also be served by a
 | Jump | W or up arrow |
 | Crouch / drop to lower front | S/down; tap twice to drop |
 | Aim / shoot | Mouse / left click |
-| Change weapon | Q/E, mouse wheel, or 1–6 |
+| Change weapon | Control, Q/E, mouse wheel, 1–6, or click a weapon slot |
 | Deploy selected squad | Space |
 | Select reinforcement | Click its card; AUTO selects strongest affordable group |
 | Deploy by mouse | Double-click its card |
@@ -58,10 +60,12 @@ This version targets desktop keyboard and mouse play. A browser requires an init
 ```sh
 npm test
 npm run check
-node scripts/balance.mjs
+npm run balance:check
 ```
 
 The optional `scripts/render-art.mjs` produces offline battlefield images through the same Canvas renderer. It needs `@napi-rs/canvas` (the path to an installed module can be passed as its first argument).
+
+The balance check compares complete sieges with and without deployments using a fixed scripted policy. `node scripts/balance.mjs regular army 3` runs an individual mission diagnostically; see `docs/verification.md` for the scope and limits of these checks.
 
 ## Reconstruction scope
 

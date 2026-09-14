@@ -26,7 +26,12 @@ export const WEAPONS = [
  weapon('driller','Metal Driller','drill',70,.08,Infinity,0,0,1,{range:120}),
  weapon('terminator','Kee-Jerk Terminator','hybrid',62,.055,750,1200,.025,2,{splash:22}),
 ];
-WEAPONS.forEach((w,i)=>w.sprite=i);
+const gunRanges={melee:68,drill:108,pistol:300,rifle:410,shotgun:310,rocket:545,electric:495,grenade:460,shell:590,hybrid:510};
+const gunStructureDamage={melee:.05,drill:.14,pistol:.1,rifle:.12,shotgun:.1,rocket:.65,electric:.35,grenade:.5,shell:.65,hybrid:.24};
+WEAPONS.forEach((w,i)=>{w.sprite=i;w.range=gunRanges[w.kind];w.structure=gunStructureDamage[w.kind];});
+// Long-range fire belongs to earned specialist weapons and deployed artillery.
+WEAPONS.find(w=>w.id==='precision').range=555;
+WEAPONS.find(w=>w.id==='dragon').damage=510;
 export const WEAPON_MAP=Object.fromEntries(WEAPONS.map(w=>[w.id,w]));
 const unit=(id,name,cost,count,hp,speed,range,damage,rate,sprite,extra={})=>({id,name,cost,count,hp,speed,range,damage,rate,sprite,...extra});
 export const UNITS=[
@@ -42,6 +47,8 @@ export const UNITS=[
  unit('fighter','VTOL fighters',50000,2,1800,103,565,80,.18,6,{air:true,w:169,h:76}),
  unit('bomber','VTOL bombers',75000,2,3100,65,510,285,.8,7,{air:true,splash:120,w:198,h:93}),
 ];
+// Reinforcements can hold a front under sustained turret fire. These values apply to both armies.
+UNITS.forEach(u=>{u.hp=Math.round(u.hp*1.85);if(u.sprite>=2)u.damage=Math.round(u.damage*1.4);if(['armored','medium','heavy'].includes(u.id))u.range+=90;});
 export const BOSSES=[
  {id:'helicopter',name:'Armored Helicopter',sprite:8,hp:3600,w:235,h:138,speed:34,range:600,damage:35,rate:.18,air:true},
  {id:'sling',name:'Sling Raider',sprite:9,hp:4800,w:233,h:138,speed:28,range:490,damage:90,rate:.5,splash:60},
@@ -51,6 +58,7 @@ export const BOSSES=[
  {id:'hell',name:'Hell Bearer',sprite:13,hp:8700,w:275,h:162,speed:33,range:540,damage:46,rate:.1,air:true},
  {id:'samurai',name:'Warlord Samurai',sprite:14,hp:16000,w:239,h:221,speed:19,range:650,damage:80,rate:.42,air:true,radial:true},
 ];
+BOSSES.forEach(b=>{b.hp=Math.round(b.hp*1.65);});
 const mission=(id,name,setting,lanes,money,loadout,bosses,color,brief)=>({id,name,setting,lanes,money,loadout,bosses,color,brief});
 export const MISSIONS=[
  mission(0,'Mission 1','Grassland Front',1,20000,['barreti','sg200','poncho','nayberg','alx'],[0],'#b4a163','Break through the forward barbettes. Deploy reinforcements and destroy the enemy headquarters.'),
@@ -59,7 +67,18 @@ export const MISSIONS=[
  mission(3,'Mission 4','Volcanic Siege',3,75000,['desert','mk150','pa4514','marrugo','dragon'],[0,1,3,4,5],'#e18f57','Take all three volcanic strongholds. Heavy armor, bombers, Crabocolypse and Hell Bearer defend this front.'),
  mission(4,'Final Battle','The Last Stronghold',1,75000,['desert','avenger','double','dominator','dragon'],[2,3,6],'#c3a5c1','One final headquarters beneath the frozen volcanoes. Destroy the Warlord Samurai and finish the assault.'),
 ];
-export const DIFFICULTY={recruit:{name:'Recruit',enemy:.7,income:1.4,damage:.68,hitGrace:.32},regular:{name:'Regular',enemy:1,income:1,damage:1,hitGrace:.18},veteran:{name:'Veteran',enemy:1.35,income:.9,damage:1.3,hitGrace:.1}};
+export const DIFFICULTY={recruit:{name:'Recruit',enemy:.72,income:1.35,damage:.7,hitGrace:.3,wave:1.2},regular:{name:'Regular',enemy:1,income:1,damage:1,hitGrace:.22,wave:1},veteran:{name:'Veteran',enemy:1.3,income:.9,damage:1.25,hitGrace:.16,wave:.84}};
+export const LANE_HEIGHT=185;
+export const GRAVITY=1650;
+export const INVENTORY_SIZE=6; // Five firearms, plus the retained knife utility slot.
+// Ordered mixed formations guarantee vehicles appear instead of relying on a low random roll.
+export const ENEMY_FORMATIONS=[
+ [[0,0],[4,0],[5,1],[2,0,0],[6,1],[3,3,0],[5,4],[6,2]],
+ [[1,0],[4,4],[6,2],[3,1,0],[5,4],[7,2],[6,1],[7,4]],
+ [[1,0],[4,2],[6,1],[5,2],[7,0],[4,6],[9,2],[8,4]],
+ [[5,1],[4,2],[7,1],[6,5],[9,2],[8,4],[10,2],[7,6]],
+ [[5,2],[4,6],[7,1],[9,2],[8,4],[7,6],[10,5],[8,7]],
+];
 export const VIEW={w:1024,h:768,top:91,bottom:648};
 export const WORLD_WIDTH=3200;
 export const formatMoney=n=>'$'+Math.floor(n).toLocaleString('en-US');
