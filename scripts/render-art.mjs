@@ -8,10 +8,38 @@ import {drawInfantry} from '../dist/actor-renderer.js';
 const require=createRequire(import.meta.url);const {createCanvas,loadImage}=require(process.argv[2]||'@napi-rs/canvas');
 globalThis.document={createElement:()=>createCanvas(1,1)};
 await fs.mkdir('artifacts',{recursive:true});
-for(const name of ['infantry','vehicles','structures','weapons','mission1','mission2','mission3','mission4','mission5','terrain','enemies','infantry-rig','fortifications','loot','infantry-deaths']){art[name]=await loadImage(`dist/assets/${name}.png`);if(['infantry','vehicles','structures','weapons','terrain','enemies','infantry-rig','fortifications','loot','infantry-deaths'].includes(name))art[name+'Bounds']=JSON.parse(await fs.readFile(`dist/assets/${name}.bounds.json`));}
+for(const name of ['infantry','vehicles','structures','weapons','mission1','mission2','mission3','mission4','mission5','terrain','enemies','infantry-rig','fortifications','loot','infantry-deaths','enemy-reinforcements']){art[name]=await loadImage(`dist/assets/${name}.png`);if(['infantry','vehicles','structures','weapons','terrain','enemies','infantry-rig','fortifications','loot','infantry-deaths','enemy-reinforcements'].includes(name))art[name+'Bounds']=JSON.parse(await fs.readFile(`dist/assets/${name}.bounds.json`));}
 const canvas=createCanvas(1024,768),ctx=canvas.getContext('2d');drawMenu(ctx,0);await fs.writeFile('artifacts/menu-art.png',canvas.toBuffer('image/png'));
 for(let i=0;i<5;i++){const g=new Game().start(i);g.banner=null;g.player.x=1350;g.player.y=g.ground(1350);g.camera={x:920,y:g.player.y-450};g.time=12;g.spawnUnit(7,1,0,1270);g.spawnUnit(0,1,0,1180);g.spawnUnit(2,1,0,1450);g.spawnUnit(4,-1,0,1710);g.spawnUnit(6,-1,0,1910);if(i>=2)g.spawnBoss(i===4?6:i===3?4:3,Math.min(1,g.mission.lanes-1));g.banner=null;const r=new Renderer(ctx);r.pointer={x:800,y:430};r.render(g);await fs.writeFile(`artifacts/mission-${i+1}.png`,canvas.toBuffer('image/png'));}
 console.log('Rendered menu artwork and five battlefields using the game renderer.');
+// The new front spacing and rigged specialist animations, rendered without a browser.
+{
+ const g=new Game().start(2);g.banner=null;g.player.x=3100;g.player.y=g.ground(g.player.x);g.player.invulnerable=0;g.camera={x:g.player.x-400,y:g.player.y-450};
+ const r=new Renderer(ctx);r.shake=false;r.render(g);await fs.writeFile('artifacts/front-focused.png',canvas.toBuffer('image/png'));
+ const sequence=createCanvas(2048,768),s=sequence.getContext('2d');
+ for(const [column,taps]of [[0,[0]],[1,[0,8]]]){
+  const jump=new Game().start(2);jump.banner=null;jump.player.x=3100;jump.player.y=jump.ground(3100);jump.player.invulnerable=0;jump.camera={x:2700,y:350};
+  for(let f=0;f<42;f++){jump.updatePlayer(1/60,{jump:taps.includes(f)});jump.updateCamera(1/60);}
+  r.render(jump);s.drawImage(canvas,column*1024,0);s.fillStyle='#f5dc97';s.font='bold 18px sans-serif';s.fillText(column?'WW — CLIMB':'W — SAME FRONT',column*1024+32,735);
+ }
+ await fs.writeFile('artifacts/front-jumps.png',sequence.toBuffer('image/png'));
+ const sheet=createCanvas(1260,720),c=sheet.getContext('2d'),poses=['STANDING','ADVANCING','ATTACK','IMPACT','FALL','LANDED'];
+ c.fillStyle='#243129';c.fillRect(0,0,sheet.width,sheet.height);
+ for(let row=0;row<3;row++)for(let column=0;column<6;column++){
+  const battle=new Game().start(2);battle.entities=[];battle.banner=null;battle.time=3;
+  const e=battle.spawnEnemyVariant(12+row,0,105+column*210);e.y=row*230+210;e.h=140;e.w=72;e.facing=1;e.aim=0;e.frame=column===1?2:column;e.vx=column===1?60:0;
+  if(column===2){e.crouch=row!==1;e.flash=.055;e.recoil=.6;e.shotAge=.04;if(row===1)e.boostTime=.65;if(row===2)e.planting={x:e.x+40,timer:.35};}
+  if(column>=3){e.y=800;battle.damage(e,e.hp,1,'player',{kind:column===3?'rifle':'rocket',vx:500});const age=[.07,.36,1.5][column-3];for(let i=0;i<age*120;i++){battle.time+=1/120;battle.updateDeaths(1/120);}c.save();c.translate(e.x-e.death.x,row*230+210-800);}
+  drawInfantry(c,e,WEAPON_MAP[e.weapon],e.rigRow,battle.time,column>=3?battle.time-e.deadAt:null);if(column>=3)c.restore();
+  c.fillStyle='#e7d49c';c.font='12px sans-serif';c.fillText(`${e.name.toUpperCase()} · ${poses[column]}`,column*210+10,row*230+24);
+ }
+ await fs.writeFile('artifacts/new-enemy-poses.png',sheet.toBuffer('image/png'));
+ const battle=new Game().start(2);battle.entities=[];battle.banner=null;battle.player.x=2500;battle.player.y=800;battle.player.invulnerable=0;battle.camera={x:2150,y:350};
+ const marksman=battle.spawnEnemyVariant(12,0,2920);marksman.cooldown=0;battle.updateEntity(marksman,[battle.player],1/60);marksman.attack.timer=.3;
+ const raider=battle.spawnEnemyVariant(13,0,2810);raider.boostTime=.65;raider.passDir=-1;raider.vx=-100;raider.frame=1;raider.aim=Math.PI+.3;battle.fireEntity(raider,battle.player,Math.PI+.3,3);
+ const sapper=battle.spawnEnemyVariant(14,0,3080);sapper.planting={x:3040,timer:.3};sapper.crouch=true;sapper.aim=Math.PI-.6;
+ const mine=battle.spawnMine(sapper,2690);mine.age=2;mine.fuse=.3;battle.time=4;r.render(battle);await fs.writeFile('artifacts/new-enemy-attacks.png',canvas.toBuffer('image/png'));
+}
 const gallery=new Game().start(2);gallery.banner=null;gallery.camera={x:650,y:260};gallery.time=4;
 gallery.entities=[];gallery.player.x=740;gallery.player.y=800;
 for(let i=0;i<8;i++){const e=gallery.spawnEnemyVariant(i,0,860+i*98);e.vx=-60;e.frame=i;}

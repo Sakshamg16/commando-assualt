@@ -1,0 +1,329 @@
+{
+  "method": "Read-only PNG scan. Bounding boxes of alpha >= 128 connected components with at least 100 pixels; inclusive coordinates. Softer antialiased edges and fuse glow may extend farther.",
+  "major_component_count": 24,
+  "components": [
+    {
+      "row": 0,
+      "column": 0,
+      "bounds_inclusive": [
+        93,
+        13,
+        227,
+        261
+      ],
+      "pixels_alpha_at_least_128": 19350,
+      "extends_outside_nominal_cell": true
+    },
+    {
+      "row": 0,
+      "column": 1,
+      "bounds_inclusive": [
+        311,
+        12,
+        512,
+        260
+      ],
+      "pixels_alpha_at_least_128": 20347,
+      "extends_outside_nominal_cell": true
+    },
+    {
+      "row": 0,
+      "column": 2,
+      "bounds_inclusive": [
+        567,
+        14,
+        767,
+        261
+      ],
+      "pixels_alpha_at_least_128": 19853,
+      "extends_outside_nominal_cell": true
+    },
+    {
+      "row": 0,
+      "column": 3,
+      "bounds_inclusive": [
+        834,
+        64,
+        998,
+        260
+      ],
+      "pixels_alpha_at_least_128": 17853,
+      "extends_outside_nominal_cell": true
+    },
+    {
+      "row": 0,
+      "column": 4,
+      "bounds_inclusive": [
+        1083,
+        88,
+        1262,
+        179
+      ],
+      "pixels_alpha_at_least_128": 10812,
+      "extends_outside_nominal_cell": false
+    },
+    {
+      "row": 0,
+      "column": 5,
+      "bounds_inclusive": [
+        1329,
+        112,
+        1504,
+        175
+      ],
+      "pixels_alpha_at_least_128": 8782,
+      "extends_outside_nominal_cell": false
+    },
+    {
+      "row": 1,
+      "column": 0,
+      "bounds_inclusive": [
+        86,
+        271,
+        231,
+        513
+      ],
+      "pixels_alpha_at_least_128": 22409,
+      "extends_outside_nominal_cell": true
+    },
+    {
+      "row": 1,
+      "column": 1,
+      "bounds_inclusive": [
+        303,
+        273,
+        523,
+        510
+      ],
+      "pixels_alpha_at_least_128": 24030,
+      "extends_outside_nominal_cell": true
+    },
+    {
+      "row": 1,
+      "column": 2,
+      "bounds_inclusive": [
+        569,
+        275,
+        776,
+        512
+      ],
+      "pixels_alpha_at_least_128": 23068,
+      "extends_outside_nominal_cell": true
+    },
+    {
+      "row": 1,
+      "column": 3,
+      "bounds_inclusive": [
+        839,
+        321,
+        1008,
+        512
+      ],
+      "pixels_alpha_at_least_128": 21293,
+      "extends_outside_nominal_cell": true
+    },
+    {
+      "row": 1,
+      "column": 4,
+      "bounds_inclusive": [
+        1090,
+        333,
+        1262,
+        429
+      ],
+      "pixels_alpha_at_least_128": 11181,
+      "extends_outside_nominal_cell": false
+    },
+    {
+      "row": 1,
+      "column": 5,
+      "bounds_inclusive": [
+        1329,
+        363,
+        1504,
+        431
+      ],
+      "pixels_alpha_at_least_128": 9575,
+      "extends_outside_nominal_cell": false
+    },
+    {
+      "row": 2,
+      "column": 0,
+      "bounds_inclusive": [
+        79,
+        522,
+        235,
+        788
+      ],
+      "pixels_alpha_at_least_128": 27442,
+      "extends_outside_nominal_cell": true
+    },
+    {
+      "row": 2,
+      "column": 1,
+      "bounds_inclusive": [
+        308,
+        525,
+        527,
+        783
+      ],
+      "pixels_alpha_at_least_128": 27453,
+      "extends_outside_nominal_cell": true
+    },
+    {
+      "row": 2,
+      "column": 2,
+      "bounds_inclusive": [
+        561,
+        528,
+        776,
+        784
+      ],
+      "pixels_alpha_at_least_128": 26196,
+      "extends_outside_nominal_cell": true
+    },
+    {
+      "row": 2,
+      "column": 3,
+      "bounds_inclusive": [
+        835,
+        581,
+        1010,
+        784
+      ],
+      "pixels_alpha_at_least_128": 24499,
+      "extends_outside_nominal_cell": true
+    },
+    {
+      "row": 2,
+      "column": 4,
+      "bounds_inclusive": [
+        1078,
+        590,
+        1263,
+        693
+      ],
+      "pixels_alpha_at_least_128": 15084,
+      "extends_outside_nominal_cell": false
+    },
+    {
+      "row": 2,
+      "column": 5,
+      "bounds_inclusive": [
+        1326,
+        613,
+        1505,
+        689
+      ],
+      "pixels_alpha_at_least_128": 11466,
+      "extends_outside_nominal_cell": false
+    },
+    {
+      "row": 3,
+      "column": 0,
+      "bounds_inclusive": [
+        72,
+        858,
+        231,
+        959
+      ],
+      "pixels_alpha_at_least_128": 13476,
+      "extends_outside_nominal_cell": false
+    },
+    {
+      "row": 3,
+      "column": 1,
+      "bounds_inclusive": [
+        322,
+        857,
+        482,
+        959
+      ],
+      "pixels_alpha_at_least_128": 13799,
+      "extends_outside_nominal_cell": false
+    },
+    {
+      "row": 3,
+      "column": 2,
+      "bounds_inclusive": [
+        570,
+        839,
+        747,
+        963
+      ],
+      "pixels_alpha_at_least_128": 15920,
+      "extends_outside_nominal_cell": false
+    },
+    {
+      "row": 3,
+      "column": 3,
+      "bounds_inclusive": [
+        808,
+        820,
+        1011,
+        979
+      ],
+      "pixels_alpha_at_least_128": 22273,
+      "extends_outside_nominal_cell": false
+    },
+    {
+      "row": 3,
+      "column": 4,
+      "bounds_inclusive": [
+        1077,
+        824,
+        1247,
+        961
+      ],
+      "pixels_alpha_at_least_128": 17656,
+      "extends_outside_nominal_cell": false
+    },
+    {
+      "row": 3,
+      "column": 5,
+      "bounds_inclusive": [
+        1322,
+        795,
+        1487,
+        962
+      ],
+      "pixels_alpha_at_least_128": 17967,
+      "extends_outside_nominal_cell": false
+    }
+  ],
+  "common_alpha_values": [
+    [
+      0,
+      1039357
+    ],
+    [
+      252,
+      186400
+    ],
+    [
+      253,
+      128342
+    ],
+    [
+      251,
+      50492
+    ],
+    [
+      1,
+      39823
+    ],
+    [
+      250,
+      20664
+    ],
+    [
+      2,
+      14206
+    ],
+    [
+      249,
+      11293
+    ]
+  ],
+  "fraction_fully_transparent": 0.6608053843180338
+}

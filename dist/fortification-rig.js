@@ -11,9 +11,10 @@ const RIGS=[
  {size:[553,377],pivot:[318,85],axis:-.28,ports:[[459,36],[476,58]],polygon:[[263,75],[299,62],[319,68],[451,24],[474,30],[464,48],[480,45],[493,59],[480,76],[347,126],[307,112],[267,101]]},
 ];
 export function fortificationIndex(e){return e.type==='turret'?(e.tier||0):(e.fortSprite??(e.team>0?4:5));}
+export function fortificationWidth(e){const body=RIGS[fortificationIndex(e)];return e.type==='turret'?Math.max(e.w,e.h*body.size[0]/body.size[1]):e.w;}
 export function towerPose(e,angle=e.aim,port=e.gunPort||0){
  const index=fortificationIndex(e),body=RIGS[index],rig=body.external?RIGS[body.source]:body;
- const h=e.h,w=e.type==='turret'?Math.max(e.w,h*body.size[0]/body.size[1]):e.w,face=e.team||1;
+ const h=e.h,w=fortificationWidth(e),face=e.team||1;
  const sx=body.external?w/body.size[0]*body.gunScale:w/body.size[0],sy=body.external?sx:h/body.size[1];
  const mount=body.mount||rig.pivot;
  const pivot={x:e.x+face*(mount[0]/body.size[0]-.5)*w,y:e.y-h+mount[1]/body.size[1]*h};

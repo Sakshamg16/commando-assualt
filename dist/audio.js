@@ -35,6 +35,7 @@ export class AudioEngine {
    if(!e.player&&t-this.lastEnemyShot<.1)return;if(!e.player)this.lastEnemyShot=t;const g=e.player?1:.35;
    if(['rocket','cannon','grenade','shell','bomb'].includes(e.kind)){this.hiss(.18,.65*g,900);this.tone(115,.17,'sawtooth',.35*g,t,this.fxBus,35);}
    else if(['electric','plasma','orb'].includes(e.kind)){this.tone(160,.22,'sawtooth',.2*g,t,this.fxBus,1400);this.hiss(.12,.14*g,6000);}
+   else if(e.kind==='sniper'){this.hiss(.13,.75*g,4600);this.tone(125,.18,'triangle',.3*g,t,this.fxBus,35);this.hiss(.1,.16*g,2500,t+.075);}
    else if(e.kind==='heavy-bullet'){this.hiss(.08,.45*g,2100);this.tone(130,.06,'square',.19*g,t,this.fxBus,42);}
    else if(e.kind==='flame'){this.hiss(.07,.25*g,1200);}
    else if(e.kind==='shotgun'||e.kind==='spread'){this.hiss(.16,.55*g,3600);this.tone(135,.1,'triangle',.2*g,t,this.fxBus,42);}
@@ -46,6 +47,8 @@ export class AudioEngine {
   else if(e.type==='vehicleDeath'){this.hiss(e.large?.9:.45,.65,950);this.tone(130,.4,'sawtooth',.22,t,this.fxBus,25);for(let i=0;i<3;i++)this.tone(430+i*193,.10,'triangle',.12,t+.07+i*.11,this.fxBus,95);}
   else if(e.type==='heartbeat'){this.tone(57,.13,'sine',.32);this.tone(49,.17,'sine',.24,t+.19);}
   else if(e.type==='ricochet'){if(t-this.lastRicochet<.1)return;this.lastRicochet=t;this.tone(1600,.09,'triangle',.11,t,this.fxBus,430);}
+  else if(e.type==='mineTrigger'){this.tone(1150,.06,'square',.12);this.tone(1450,.05,'square',.1,t+.15);}
+  else if(e.type==='jetBoost'){this.hiss(.38,.23,1450);this.tone(80,.28,'sawtooth',.06,t,this.fxBus,170);}
   else if(e.type==='deploy'){this.hiss(.1,.16,2000);this.tone(680,.07,'square',.2);this.tone(920,.13,'square',.2,t+.1);}
   else if(e.type==='warning'){for(let i=0;i<3;i++)this.tone(420,.19,'sawtooth',.17,t+i*.32,this.fxBus,670);}
   else if(e.type==='pickup'){[660,880,1320].forEach((f,i)=>this.tone(f,.12,'triangle',.27,t+i*.06));}

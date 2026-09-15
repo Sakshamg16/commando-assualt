@@ -37,8 +37,10 @@ export function playMission(mission,{difficulty='regular',army=true,seed=91,maxT
   const mortar=g.bullets.find(b=>b.team<0&&b.lane===p.lane&&b.impactX!=null&&Math.abs(b.impactX-p.x)<b.splash*.8);
   if(mortar)desired=p.x+(p.x>=mortar.impactX?1:-1)*100;
   let jump=false;if(p.grounded&&p.lane<desiredLane)jump=true;if(p.grounded&&p.lane>desiredLane)g.dropDown();
+  // A second, separate W press upgrades a normal hop into a front change.
+  if(!p.grounded&&p.lane<desiredLane&&!p.climbing&&p.airTime>=.12&&p.airTime<.16)jump=true;
   const danger=g.bullets.some(b=>b.team<0&&b.lane===p.lane&&(p.x-b.x)*b.vx>0&&Math.abs(b.x-p.x)<145&&b.y>p.y-70&&b.y<p.y+5);
-  if(danger&&p.grounded&&p.lane===g.mission.lanes-1&&g.time-lastJump>1){jump=true;lastJump=g.time;}
+  if(danger&&p.grounded&&g.time-lastJump>1){jump=true;lastJump=g.time;}
   const dx=target.x-p.x,aimY=target.y-target.h*.55-(g.weapon.gravity||0)*Math.pow(Math.abs(dx)/g.weapon.speed,2)*.5;
   // Select the least useful slot before walking over a replacement pickup.
   const incoming=g.pickups.find(item=>item.type==='weapon'&&item.delay<=dt&&!g.loadout.includes(item.weapon)&&Math.hypot(item.x-p.x,item.y-p.y+24)<60);

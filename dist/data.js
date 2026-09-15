@@ -86,7 +86,8 @@ export const MISSIONS=[
  mission(4,'Final Battle','The Last Stronghold',1,75000,['desert','avenger','double','dominator','dragon'],[2,3,6],'#c3a5c1','One final headquarters beneath the frozen volcanoes. Destroy the Warlord Samurai and finish the assault.'),
 ];
 export const DIFFICULTY={recruit:{name:'Recruit',enemy:.72,income:1.35,damage:.7,hitGrace:.3,wave:1.2},regular:{name:'Regular',enemy:1,income:1,damage:1,hitGrace:.22,wave:1},veteran:{name:'Veteran',enemy:1.3,income:.9,damage:1.25,hitGrace:.16,wave:.84}};
-export const LANE_HEIGHT=210;
+export const LANE_HEIGHT=440;
+export const DOUBLE_TAP_WINDOW=.28;
 export const GRAVITY=1650;
 export const INVENTORY_SIZE=6; // Five firearms, plus the retained knife utility slot.
 // Each formation's highest tier launches a complete mixed wave through that tier.
@@ -114,6 +115,9 @@ export const ENEMIES=[
  {name:'Grenadier',rigRow:5,role:'grenadier',hp:340,speed:63,range:455,damage:96,rate:3.1,burstCount:2,burstGap:.25,windupTime:.8,weapon:'moonshadow',attackKind:'grenade',splash:65,w:43,h:81},
  {name:'Field medic',rigRow:6,role:'medic',hp:310,speed:76,range:300,damage:19,rate:1.4,weapon:'cult',w:42,h:80},
  {name:'Flame trooper',rigRow:7,role:'flamer',hp:580,speed:69,range:235,damage:33,rate:2.7,burstCount:6,burstGap:.12,windupTime:.6,weapon:'dragon',attackKind:'flame',splash:31,w:46,h:88},
+ {name:'Marksman',rigAtlas:'enemy-reinforcements',rigRow:0,role:'marksman',hp:330,speed:61,range:580,damage:110,rate:3.6,burstCount:1,windupTime:1.2,weapon:'mk150',attackKind:'sniper',w:43,h:85},
+ {name:'Jetpack raider',rigAtlas:'enemy-reinforcements',rigRow:1,role:'raider',hp:410,speed:125,range:375,damage:22,rate:3.2,burstCount:4,burstGap:.14,windupTime:.55,weapon:'stingfire',air:true,airHeight:100,w:45,h:85},
+ {name:'Sapper',rigAtlas:'enemy-reinforcements',rigRow:2,role:'sapper',hp:460,speed:66,range:360,damage:25,rate:2.4,burstCount:2,windupTime:.4,weapon:'cult',w:48,h:90},
 ];
 ENEMIES.forEach(e=>{if(e.enemyRow!==undefined){e.w=Math.round(e.w*1.18);e.h=Math.round(e.h*1.22);}});
 

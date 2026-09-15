@@ -1,0 +1,33 @@
+Use case: stylized-concept
+Asset type: production transparent sprite atlas for a 2D side-scrolling arcade military browser game.
+
+Create ONE original PNG sprite atlas, landscape 1536 x 1024 pixels, with genuine transparent alpha everywhere outside the sprites. The previously viewed infantry rig is style/composition reference only, never an edit target. Match its bold dark outlines, richly painted arcade shading, compact heroic human proportions, readable armor highlights, textured cloth and heavy boots. Clean game cutouts, right-facing side profile, consistent lighting and scale.
+
+LAYOUT IS CRITICAL: EXACTLY 4 rows x 6 columns = 24 separate occupied cells on a perfectly regular invisible grid. Each cell is 256 x 256 pixels. Column centers x = 128, 384, 640, 896, 1152, 1408. Row centers y = 128, 384, 640, 896. Give every cell generous transparent gutters; every sprite stays completely inside its own cell with at least 24 pixels of clear transparent space to cell borders. Do not draw the grid. Nothing touches another sprite or canvas edge. No extra rows, no extra columns, no extra objects.
+
+ROWS 0, 1, 2: each row has ONE distinct enemy identity, repeated consistently through four body poses and two detached matching arm pieces.
+For all three character rows the columns are exactly:
+Column 0: armless head, torso, and legs, standing right-facing.
+Column 1: same armless body running stride A, front leg forward and back leg back.
+Column 2: same armless body running stride B, opposite leg forward, visibly different from stride A.
+Column 3: same armless body kneeling on one knee, facing right.
+Column 4: detached matching upper arm only, shoulder socket proximal on LEFT and elbow end to RIGHT, lying horizontally rightward.
+Column 5: detached matching forearm with ONE gloved gripping hand at its RIGHT end, elbow connection proximal on LEFT, lying horizontally rightward. Empty gripping fist; no weapon.
+The four bodies have NO attached arms, NO attached hands, and NO weapons, only round armor shoulder sockets ready for articulation. Upper arm and forearm are complete separate rig parts, each centered in its own cell; do not connect them. Maintain identical outfit, head design, proportions, accessories, and body scale across a character's poses. Standing and running bodies about 205 pixels tall; kneeling pose naturally shorter with the same scale. Arm pieces about 145 pixels long.
+
+ROW 0, top: MARKSMAN. Charcoal hood and scarf, small glowing red monocular scope over the visible right-facing eye, light olive chest armor with dark charcoal underlayers and trousers, black boots. Slim stealth silhouette, clearly unlike an ordinary helmeted soldier. Matching olive/charcoal detached sleeve parts, black gripping glove.
+
+ROW 1: JETPACK RAIDER. Burgundy and rust flight armor and trousers, goggles, compact SILVER TWIN-THRUSTER jetpack worn on the back in all four body poses, heavy dark boots. Clearly visible compact twin metal thrusters; no exhaust flame on character poses. Round shoulder armor sockets. Matching burgundy/rust detached upper arm and forearm with dark glove.
+
+ROW 2: SAPPER. Yellow-orange padded bomb suit, bulky collar, enclosed helmet with very dark visor, compact demolition backpack, dark reinforced knees and boots. Round shoulder armor sockets, no attached arms. Matching yellow-orange padded detached upper arm and forearm, dark gripping glove. Chunkier silhouette than the other two.
+
+ROW 3, bottom: SIX separate props, no characters and no arms. One prop centered per cell with generous transparency:
+Column 0: compact olive disk landmine, unarmed and intact.
+Column 1: the SAME disk landmine, armed with one small red indicator light.
+Column 2: crumpled detonated disk mine casing, visibly crushed and split.
+Column 3: wrecked silver twin-thruster jetpack matching the raider's pack.
+Column 4: small olive satchel explosive charge with a handle, unlit fuse.
+Column 5: the SAME olive satchel charge with a small burning orange fuse.
+Props shown in a readable slightly top-down side angle with matching painted outlines. Each is a single cohesive isolated object, about 125-165 pixels across.
+
+Transparency is mandatory: real alpha, no white or black background, no checkerboard painted into the pixels, no colored backdrop, no scene, no floor, no cast ground shadows. No captions, letters, numbers, labels, logos, watermarks, border, or grid lines. Exactly twelve armless character bodies, six detached arm pieces, and six individual props arranged in the specified 4 x 6 sheet.

@@ -4,7 +4,7 @@ const cap=(n,a,b)=>Math.max(a,Math.min(b,n));
 // Corpse motion is cosmetic: the combat entity, loot and front stay at their original locations.
 export function beginDeath(e,impact={},variation=0){
  const family=e.type==='base'||e.type==='turret'?'structure':e.type==='player'||e.sprite<0?'infantry':'vehicle';
- const kind=impact.kind||'rifle',blast=['rocket','grenade','bomb','shell','cannon'].includes(kind);
+ const kind=impact.kind||'rifle',blast=['rocket','grenade','bomb','shell','cannon','satchel','mine'].includes(kind);
  const dir=Math.sign(impact.knockX??impact.vx??impact.team??1)||1;
  return {family,kind,blast,dir,crouching:!!e.crouch,variant:Math.floor(variation*3),x:e.x,y:e.y,angle:0,landedAt:null,settled:false,bounces:0,
   vx:dir*(family==='vehicle'?(e.air?120:45):blast?230+variation*80:75+variation*35),

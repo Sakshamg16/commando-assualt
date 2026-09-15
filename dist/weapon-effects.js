@@ -1,5 +1,6 @@
 // Timing and silhouettes follow the observed Flash weapon families. These are
 // original Canvas effects, not frames copied from the reference recording.
+import {drawSprite} from './assets.js';
 const profiles={
  melee:{flash:.12,recovery:.24,kick:.28},drill:{flash:.08,recovery:.08,kick:.015},
  pistol:{flash:.045,recovery:.15,kick:.11,length:12,width:2},
@@ -43,7 +44,9 @@ export function drawImpact(c,hit){
 
 export function drawProjectile(c,b){
  const age=b.age||0,a=Math.atan2(b.vy,b.vx),friendly=b.team>0;c.save();c.translate(b.x,b.y);c.rotate(a);
- if(b.kind==='rocket'||b.kind==='bomb'||b.kind==='grenade'){
+ if(b.kind==='satchel'){
+  c.rotate(age*3);drawSprite(c,'enemy-reinforcements',23,0,10,23,23);
+ }else if(b.kind==='rocket'||b.kind==='bomb'||b.kind==='grenade'){
   const grenade=b.kind==='grenade',bomb=b.kind==='bomb',size=b.weapon==='maisto'?1.22:b.weapon==='marrugo'?.8:b.weapon==='dominator'?.88:1;
   c.scale(size,size);
   if(!grenade&&!bomb){const tail=20+Math.sin(age*87)*5;c.fillStyle='#f9802a';c.beginPath();c.moveTo(-10,-4);c.lineTo(-tail-13,0);c.lineTo(-10,4);c.fill();c.fillStyle='#fff2aa';c.beginPath();c.moveTo(-10,-2);c.lineTo(-tail-4,0);c.lineTo(-10,2);c.fill();}
@@ -60,7 +63,7 @@ export function drawProjectile(c,b){
  }else if(b.kind==='electric'){
   c.restore();drawDischarge(c,{x:b.x-100*Math.cos(a),y:b.y-100*Math.sin(a),angle:a,length:100,age:age%.11,seed:3});return;
  }else{
-  const heavy=b.kind==='heavy-bullet'||b.kind==='hybrid',p=firingProfile({id:b.weapon,kind:b.kind}),length=p.length||17,width=p.width||(heavy?2.5:1.5);
+  const heavy=b.kind==='heavy-bullet'||b.kind==='hybrid',p=firingProfile({id:b.weapon,kind:b.kind}),length=b.kind==='sniper'?56:p.length||17,width=b.kind==='sniper'?1.3:p.width||(heavy?2.5:1.5);
   c.fillStyle=friendly?'#e8c35c':'#f6a158';c.beginPath();c.ellipse(-length*.4,0,length*.58,width,0,0,Math.PI*2);c.fill();c.fillStyle='#fff4c4';c.fillRect(-length*.65,-.55,length*.8,1.1);
  }c.restore();
 }

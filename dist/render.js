@@ -1,6 +1,6 @@
 import {art,drawSprite,rectFor,drawMenu,cropSprite} from './assets.js';
 import {WEAPON_MAP,UNITS,VIEW,WORLD_WIDTH,formatMoney} from './data.js';
-import {clamp} from './simulation.js';
+import {clamp,segmentHit,hitBox} from './simulation.js';
 import {drawInfantry,drawArticulatedDeath,drawHeldWeapon,muzzleFlash} from './actor-renderer.js';
 import {towerPose,fortificationPieces} from './fortification-rig.js';
 import {drawDischarge,drawProjectile,drawImpact} from './weapon-effects.js';
@@ -20,6 +20,7 @@ export class Renderer {
   this.player(g);
   for(const b of g.bullets)this.bullet(b);
   for(const beam of g.discharges||[])drawDischarge(c,beam);
+  for(const impact of g.impacts||[])drawImpact(c,impact);
   for(const p of g.particles){c.save();c.globalAlpha=clamp(p.life/p.max,0,1);if(p.spriteName){c.save();c.translate(p.x,p.y);c.rotate(p.angle);drawSprite(c,p.spriteName,p.spriteIndex,0,0,p.w,p.h);c.restore();}else if(p.casing){c.save();c.translate(p.x,p.y);c.rotate(p.angle);c.fillStyle=p.color;c.fillRect(-p.r,-1.5,p.r*2,3);c.restore();}else if(p.blast){const r=p.r*(1.3-p.life/p.max*.5);const grad=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r);grad.addColorStop(0,'#fff9bf');grad.addColorStop(.3,p.color);grad.addColorStop(.65,'#ee5c18bb');grad.addColorStop(1,'#362f2600');c.fillStyle=grad;c.beginPath();c.arc(p.x,p.y,r,0,Math.PI*2);c.fill();}else{c.fillStyle=p.color;if(p.smoke){c.beginPath();c.arc(p.x,p.y,p.r*(2-p.life/p.max),0,Math.PI*2);c.fill();}else{c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.vy,p.vx));c.fillRect(-p.r,0,p.r*2,1.5);c.restore();}}c.restore();}
   for(const t of g.texts){c.save();c.globalAlpha=Math.min(1,t.life);c.strokeStyle='#172319';c.lineWidth=3;c.font='700 18px "Barlow Condensed",sans-serif';c.textAlign='center';c.strokeText(t.text,t.x,t.y);this.text(t.text,t.x,t.y,18,t.color,'center');c.restore();}
   this.hover(g);c.restore();this.atmosphere(g);this.lowHealth(g);this.hud(g);
@@ -32,7 +33,7 @@ export class Renderer {
   const c=this.ctx;for(let lane=g.mission.lanes-1;lane>=0;lane--){const left=Math.max(0,g.camera.x-140),right=Math.min(WORLD_WIDTH,g.camera.x+1180),thickness=lane===0?205:46;const palette=[['#896139','#caa566'],['#5c6f75','#e2edef'],['#303e43','#b0c6c7'],['#554233','#d19357'],['#665f6e','#d8ddec']][g.mission.id];
    c.beginPath();c.moveTo(left,g.ground(left,lane));for(let x=left;x<=right+24;x+=24)c.lineTo(x,g.ground(x,lane));c.lineTo(right+24,g.ground(right,lane)+thickness);c.lineTo(left,g.ground(left,lane)+thickness);c.closePath();c.fillStyle=palette[0];c.fill();
    c.save();c.clip();if(art.terrain){const tile=[0,1,3,2,1][g.mission.id],texture=cropSprite('terrain',tile);for(let x=Math.floor(left/16)*16;x<right+32;x+=16){const sx=((x%256+256)%256)/256*texture.width;c.drawImage(texture,sx,0,texture.width/16,texture.height,x,g.ground(x,lane)-4,17,thickness+12);}}
-   const grad=c.createLinearGradient(0,g.ground(left,lane),0,g.ground(left,lane)+thickness);grad.addColorStop(0,'#0000');grad.addColorStop(1,'#141a16d0');c.fillStyle=grad;c.fillRect(left,0,right-left+30,1200);c.restore();
+   const grad=c.createLinearGradient(0,g.ground(left,lane),0,g.ground(left,lane)+thickness);grad.addColorStop(0,'#0000');grad.addColorStop(1,'#141a16d0');c.fillStyle=grad;c.fillRect(left,g.ground(left,lane)-60,right-left+30,thickness+120);c.restore();
    c.beginPath();for(let x=left;x<=right+24;x+=24){const y=g.ground(x,lane);x===left?c.moveTo(x,y):c.lineTo(x,y);}c.strokeStyle=palette[1];c.lineWidth=g.mission.id===1||g.mission.id===4?8:5;c.stroke();c.lineWidth=1;
    for(let x=280;x<WORLD_WIDTH-180;x+=335){if(x<left-150||x>right+150)continue;if(g.mission.id===0)drawSprite(c,'structures',4,x,g.ground(x,lane)+5,145,78);if((lane+x)%2===0)drawSprite(c,'structures',7,x+132,g.ground(x+132,lane)+2,89,48);}
 
@@ -40,6 +41,7 @@ export class Renderer {
  }
  entity(g,e){
   const c=this.ctx,dead=e.hp<=0,age=dead?g.time-(e.deadAt??g.time):0,stationary=e.type==='base'||e.type==='turret';
+  if(e.role==='mine'){this.mine(g,e);return;}
   c.save();
   if(stationary){
    const p=towerPose(e),{base,gun}=fortificationPieces(p.index,cropSprite);
@@ -74,11 +76,24 @@ export class Renderer {
   if(dead)return;
   if(e.healing){const target=g.entities.find(t=>t.id===e.healing.targetId&&t.hp>0);if(target){c.save();c.strokeStyle='#92dfaacc';c.lineWidth=3;c.setLineDash([5,6]);c.lineDashOffset=-g.time*35;c.beginPath();c.moveTo(e.x,e.y-e.h*.6);c.lineTo(target.x,target.y-target.h*.5);c.stroke();c.restore();}}
   if(e.attack&&e.attack.shot===0){const m=g.muzzle(e),charge=1-e.attack.timer/e.attack.totalWindup;
+   if(e.role==='marksman'){
+    const ex=m.x+Math.cos(e.attack.angle)*e.range,ey=m.y+Math.sin(e.attack.angle)*e.range;
+    let fraction=1;for(const target of [...g.entities,g.player]){if(target.hp<=0||target.team===e.team||target.lane!==e.lane)continue;const hit=segmentHit(m.x,m.y,ex,ey,...hitBox(target));if(hit!==false)fraction=Math.min(fraction,hit);}
+    const x=m.x+(ex-m.x)*fraction,y=m.y+(ey-m.y)*fraction;
+    c.save();c.strokeStyle='#ff6655';c.lineWidth=1;c.globalAlpha=.2+charge*.45;c.setLineDash([9,5]);c.beginPath();c.moveTo(m.x,m.y);c.lineTo(x,y);c.stroke();c.setLineDash([]);c.fillStyle='#ffd4a5';c.beginPath();c.arc(x,y,2+charge*2,0,Math.PI*2);c.fill();c.restore();
+   }
    c.save();c.strokeStyle=e.team<0?'#ff8760':'#c6e795';c.fillStyle=c.strokeStyle;c.lineWidth=2;c.beginPath();c.arc(m.x,m.y,8+charge*8,0,Math.PI*2);c.stroke();c.globalAlpha=.18+charge*.22;c.beginPath();c.arc(m.x,m.y,8+charge*6,0,Math.PI*2);c.fill();c.restore();
    if(e.pattern==='mortar'||e.role==='grenadier'){for(let i=0;i<e.burstCount;i++){const x=e.attack.target.x+(i-(e.burstCount-1)/2)*(e.pattern==='mortar'?65:45);this.targetRing(g,x,g.ground(x,e.lane),e.splash,e.team);}}
   }
+  if(e.planting)this.targetRing(g,e.planting.x,g.ground(e.planting.x,e.lane),24,e.team);
   if(e.type==='boss'||stationary||e.hp<e.maxHp)this.health(e.x,e.y-e.h-10,Math.min(110,e.w),e.hp/e.maxHp,e.team>0?'#aac564':'#d7725f');
   if(e.type==='boss')this.text(e.name.toUpperCase(),e.x,e.y-e.h-21,15,'#ffd396','center',800);
+ }
+ mine(g,e){
+  const c=this.ctx,dead=e.hp<=0,armed=e.age>=e.armTime,index=dead?20:armed?19:18;
+  c.save();if(dead)c.globalAlpha=clamp(3-(g.time-e.deadAt),0,1);
+  if(!dead&&e.fuse!==null){c.shadowColor='#ff663b';c.shadowBlur=12+Math.sin(g.time*55)*5;this.targetRing(g,e.x,e.y,95,e.team);}
+  drawSprite(c,'enemy-reinforcements',index,e.x,e.y+1,e.w,e.h);c.restore();
  }
  targetRing(g,x,y,r=65,team=-1){const c=this.ctx;c.save();c.strokeStyle=team<0?'#ff895b':'#d3e99a';c.globalAlpha=.6;c.lineWidth=2;c.setLineDash([8,5]);c.lineDashOffset=-g.time*18;c.beginPath();c.ellipse(x,y-4,r*.68,8,0,0,Math.PI*2);c.stroke();c.setLineDash([]);c.beginPath();c.moveTo(x-6,y-4);c.lineTo(x+6,y-4);c.moveTo(x,y-10);c.lineTo(x,y+2);c.stroke();c.restore();}
  player(g){
