@@ -64,3 +64,26 @@ await fs.writeFile('artifacts/projectile-effects.png',canvas.toBuffer('image/png
   const {drawInfantry}=await import('../dist/actor-renderer.js');drawInfantry(ctx,a,(await import('../dist/data.js')).WEAPON_MAP[['sg200','barreti','nayberg','dragon'][i%4]],i<4?0:1,0);}
  await fs.writeFile('artifacts/character-rig.png',canvas.toBuffer('image/png'));
 }
+// Aim joints, impacts, and weapon effects are inspected offline with the production renderer.
+{
+ const sheet=createCanvas(1260,1330),c=sheet.getContext('2d'),r=new Renderer(c),g=new Game().start(4);
+ c.fillStyle='#223028';c.fillRect(0,0,sheet.width,sheet.height);
+ for(let row=0;row<7;row++)for(let col=0;col<6;col++){
+  const e={...g.entities.find(e=>e.type===(row<4?'turret':'base')),id:70+row,type:row<4?'turret':'base',tier:row,fortSprite:row,x:col*210+105,y:row*185+174,w:row<4?118:180,h:145,team:col<3?1:-1,facing:col<3?1:-1,aim:col<3?[-.65,0,.35][col]:Math.PI-[-.65,0,.35][col-3],hp:100,maxHp:100,attack:null,flash:.035,recoil:.3};
+  r.entity(g,e);c.fillStyle='#ead9a5';c.font='12px sans-serif';c.fillText(`${['CANNON','SUPPRESSOR','MORTAR','SIEGE','ALLIED HQ','ENEMY HQ','FINAL HQ'][row]} · ${Math.round(e.aim*180/Math.PI)}°`,col*210+10,row*185+19);
+ }
+ await fs.writeFile('artifacts/tower-aim.png',sheet.toBuffer('image/png'));
+ const fx=createCanvas(1240,980),f=fx.getContext('2d'),rr=new Renderer(f);
+ f.fillStyle='#1d2b24';f.fillRect(0,0,1240,980);
+ const guns=['barreti','sg200','poncho','nayberg','alx','moonshadow','dragon','marrugo','dominator','precision','driller','terminator'];
+ for(let i=0;i<guns.length;i++){
+  const g=new Game(91).start(2);g.entities=[];g.player.x=65;g.player.y=120;g.player.invulnerable=0;g.player.aim=0;g.collectWeapon(guns[i]);g.firePlayer();
+  const y=Math.floor(i/2)*160,x=i%2*620;f.save();f.translate(x,y);g.player.shotAge=.035;drawInfantry(f,g.player,g.weapon,0,.1);for(let j=0;j<14;j++)g.updateBullets(1/60);
+  for(const b of g.bullets)rr.bullet(b);const {drawDischarge}=await import('../dist/weapon-effects.js');for(const b of g.discharges)drawDischarge(f,b);
+  f.fillStyle='#ead9a5';f.font='14px sans-serif';f.fillText(g.weapon.name,12,21);f.restore();
+ }
+ await fs.writeFile('artifacts/weapon-firing.png',fx.toBuffer('image/png'));
+ const hit=createCanvas(1000,240),hc=hit.getContext('2d'),hr=new Renderer(hc);hc.fillStyle='#25332a';hc.fillRect(0,0,1000,240);
+ for(let i=0;i<5;i++){const g=new Game().start(2);g.player.x=100+i*200;g.player.y=800;g.player.invulnerable=0;g.player.aim=0;if(i){g.hit(g.player,80,{team:-1,kind:'rifle',shooter:'unit',vx:-500});for(let j=0;j<Math.round([0,0,.06,.13,.25][i]*120);j++)g.updatePlayer(1/120,{});}hc.save();hc.translate(0,-600);hr.player(g);hc.restore();hc.fillStyle='#ead9a5';hc.font='14px sans-serif';hc.fillText(['BEFORE','IMPACT','0.06 s','0.13 s','RECOVERED'][i],i*200+48,30);}
+ await fs.writeFile('artifacts/player-hit.png',hit.toBuffer('image/png'));
+}

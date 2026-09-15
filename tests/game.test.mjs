@@ -254,3 +254,68 @@ test('destroying an enemy HQ removes its reinforcement share without swelling ot
  assert.ok(count(whole,beforeWhole,1)>0);assert.equal(count(captured,beforeCaptured,1),0);
  for(const lane of [0,2])assert.equal(count(captured,beforeCaptured,lane),count(whole,beforeWhole,lane));
 });
+
+test('allied tank shells are weaker than enemy counterparts without reducing the deployed cohorts',()=>{
+ const g=new Game().start();
+ for(const type of [5,6,7,8]){
+  const ally=g.spawnUnit(type,1),enemy=g.spawnUnit(type,-1);
+  assert.ok(ally.damage<=enemy.damage*.76);assert.equal(ally.maxHp,enemy.maxHp);
+  g.bullets=[];g.fireEntity(ally,enemy,0);assert.equal(g.bullets[0].damage,ally.damage);
+ }
+ g.money=40000;g.dispatch(8);assert.equal(g.stats.unitsDeployed,23);
+});
+
+test('fortifications and bosses grow stronger across both tower order and mission progression',()=>{
+ let previous=null;
+ for(let mission=0;mission<5;mission++){
+  const g=new Game().start(mission),forts=g.entities.filter(e=>e.team<0&&e.lane===0&&['base','turret'].includes(e.type)).sort((a,b)=>a.x-b.x);
+  for(let i=1;i<forts.length;i++){assert.ok(forts[i].damage>forts[i-1].damage);assert.ok(forts[i].maxHp>forts[i-1].maxHp);}
+  const boss=g.spawnBoss(0),army=g.spawnUnit(6,-1);g.enemyTimer=0;g.updateSpawns(.01);
+  const stats={forts,boss,army,interval:g.enemyTimer};
+  if(previous){for(let i=0;i<forts.length;i++){assert.ok(forts[i].damage>previous.forts[i].damage);assert.ok(forts[i].maxHp>previous.forts[i].maxHp);}assert.ok(boss.hp>previous.boss.hp);assert.ok(boss.damage>previous.boss.damage);assert.ok(army.hp>previous.army.hp);assert.ok(army.damage>previous.army.damage);assert.ok(stats.interval<previous.interval);}
+  previous=stats;
+ }
+});
+
+test('boss and tower damage increases reach the player instead of disappearing into the old damage cap',()=>{
+ const g=new Game().start(),p=g.player;p.invulnerable=0;
+ const old=g.hit(p,65,{team:-1,shooter:'boss',kind:'rocket'});p.invulnerable=0;
+ const strong=g.hit(p,130,{team:-1,shooter:'boss',kind:'rocket'});assert.ok(strong>old*1.8);
+ p.invulnerable=0;const extreme=g.hit(p,100000,{team:-1,shooter:'boss',kind:'rocket'});assert.ok(extreme<=p.maxHp*.18,'a single attack must remain survivable from full health');
+ const boss=g.spawnBoss(6);g.bullets=[];g.fireEntity(boss,p,Math.PI,4);assert.ok(g.bullets.slice(1).every(b=>b.damage>42));
+});
+
+test('rotating gun joints place tower shots at the displayed muzzle for both armies and every pattern',async()=>{
+ const {towerPose}=await import('../dist/fortification-rig.js');
+ for(const mission of [0,4])for(const team of [1,-1]){
+  const g=new Game().start(mission);g.random=()=>.5;
+  for(const e of g.entities.filter(e=>e.team===team&&['turret','base'].includes(e.type))){
+   e.x=1000;e.y=g.ground(e.x);const target={x:e.x+team*310,y:e.y-90,w:43,h:88,lane:0,type:'player',team:-team,hp:1000};
+   for(const shot of [0,1,2]){
+    g.bullets=[];g.fireEntity(e,target,g.stationaryAim(e,target),shot);const b=g.bullets[0],pose=towerPose(e);
+    assert.ok(Math.hypot(b.x-pose.muzzle.x,b.y-pose.muzzle.y)<.02,`${e.pattern}: projectile must start at the moving barrel`);
+    assert.ok(Math.abs(Math.atan2(Math.sin(Math.atan2(b.vy,b.vx)-pose.angle),Math.cos(Math.atan2(b.vy,b.vx)-pose.angle)))<.001);
+    assert.equal(b.lane,e.lane);assert.equal(b.homing,false);
+   }
+  }
+ }
+});
+
+test('ALX applies one instantaneous penetrating discharge that stays fixed after the player moves',()=>{
+ const g=new Game().start(2);g.entities=[];g.player.x=200;g.player.y=800;g.collectWeapon('alx');g.player.aim=0;
+ const targets=[380,470,570].map(x=>g.spawnUnit(7,-1,0,x));const hp=targets.map(e=>e.hp);
+ g.firePlayer();assert.equal(g.bullets.length,0);assert.ok(targets[0].hp<hp[0]);assert.ok(targets[1].hp<hp[1]);assert.equal(targets[2].hp,hp[2]);assert.equal(g.discharges.length,1);
+ const beam={...g.discharges[0]},after=targets.map(e=>e.hp);g.player.x+=100;g.player.aim=1;g.updateEffects(.05);assert.equal(g.discharges[0].x,beam.x);assert.equal(g.discharges[0].angle,beam.angle);assert.deepEqual(targets.map(e=>e.hp),after);
+ g.updateEffects(.07);assert.equal(g.discharges.length,0);assert.equal(g.ammo.alx,WEAPON_MAP.alx.ammo-1);
+});
+
+test('player hit feedback covers projectile, melee and splash impacts and does not lock controls',()=>{
+ for(const kind of ['rifle','rocket','melee','grenade','electric','flame']){
+  const g=new Game().start(2),p=g.player;p.invulnerable=0;const x=p.x;
+  g.hit(p,60,{team:-1,shooter:'unit',kind,vx:-300});assert.equal(p.hitReaction.kind,kind);assert.equal(p.hitReaction.dir,-1);assert.ok(p.hurt>0);
+  const reaction=p.hitReaction;g.hit(p,60,{team:-1,shooter:'unit',kind,vx:300});assert.equal(p.hitReaction,reaction,'grace-period hits must not restart the animation');
+  const before=g.ammo[g.weapon.id];g.updatePlayer(1/60,{right:true,fire:true});assert.ok(p.x>x);assert.equal(g.ammo[g.weapon.id],before-1);
+  for(let i=0;i<20;i++)g.updatePlayer(1/60,{});assert.equal(p.hitReaction,null);
+  g.damage(p,0,-1);g.damage(p,50,1);assert.equal(p.hitReaction,null);
+ }
+});

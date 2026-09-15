@@ -6,7 +6,7 @@ export const WEAPONS = [
  weapon('sg200','SG-200','rifle',20,.09,250,980,.025),
  weapon('poncho','Poncho-25','shotgun',35,.62,40,850,.24,6),
  weapon('nayberg','Nayberg NS30','rocket',195,.85,24,640,0,1,{splash:105}),
- weapon('alx','ALX-W30','electric',240,.48,50,1050,0,1,{pierce:2}),
+ weapon('alx','ALX-W30','electric',240,.48,50,1050,0,1,{pierce:2,discharge:true}),
  weapon('cult','Cult Commando','pistol',40,.17,Infinity,920,.015),
  weapon('stingfire','Stingfire 220','rifle',30,.085,280,1080,.02),
  weapon('maisto','P25-Maisto','rocket',245,.78,32,670,0,1,{splash:120}),
@@ -62,6 +62,21 @@ export const BOSSES=[
  {id:'samurai',name:'Warlord Samurai',sprite:14,hp:16000,w:239,h:221,speed:19,range:650,damage:80,rate:.42,air:true,radial:true},
 ];
 BOSSES.forEach(b=>{b.hp=Math.round(b.hp*1.65);});
+// Campaign pressure scales independently from the selected difficulty setting.
+// Allied armor no longer inherits the full enemy vehicle damage bonus.
+export const ALLIED_ARMOR_DAMAGE={armored:.72,medium:.68,heavy:.65,artillery:.75};
+export const CAMPAIGN_THREAT=[
+ {hp:1,damage:1,wave:1,bossHP:1.35,bossDamage:1.35},
+ {hp:1.06,damage:1.08,wave:.96,bossHP:1.43,bossDamage:1.46},
+ {hp:1.13,damage:1.17,wave:.91,bossHP:1.53,bossDamage:1.59},
+ {hp:1.21,damage:1.28,wave:.85,bossHP:1.65,bossDamage:1.74},
+ {hp:1.3,damage:1.4,wave:.78,bossHP:1.8,bossDamage:1.92},
+];
+export function fortificationStats(mission,tier,hq=false){
+ const damage=[34,40,52,66][tier]*(1+mission*.19);
+ const hp=(6200+mission*1650)*[1,1.14,1.32,1.72][tier];
+ return {damage:Math.round(hq?damage*1.42:damage),hp:Math.round(hq?(28500+mission*8800):hp)};
+}
 const mission=(id,name,setting,lanes,money,loadout,bosses,color,brief)=>({id,name,setting,lanes,money,loadout,bosses,color,brief});
 export const MISSIONS=[
  mission(0,'Mission 1','Grassland Front',1,20000,['barreti','sg200','poncho','nayberg','alx'],[0],'#b4a163','Break through the forward barbettes. Deploy reinforcements and destroy the enemy headquarters.'),

@@ -4,25 +4,25 @@ Verified 15 September 2026. Run `npm test`, `npm run check` and `npm run balance
 
 ## Automated checks
 
-All 37 deterministic tests pass. Coverage includes every mission/front jump, visible landing surfaces, sustained drill thrust, swept collision, every weapon, ownership and inventory replacement, enemy aim locking, crouch evasion, finite firing ranges, tower health, armor penetration, mixed waves, complete highlighted deployment waves and their single total charge, respawns and all five victory conditions. Large armies cannot evict live HQs during debris cleanup. New checks cover all eleven unit types across front boundaries, projectile and blast isolation, tower pattern order/aim/recovery, shield flanking and guard breaks, medic treatment and interruption, death cues/ejected equipment, low-health heartbeat timing, the six-slot mouse selector, and reinforcement routing to active fronts.
+All 43 deterministic tests pass. Coverage includes every mission/front jump, visible landing surfaces, sustained drill thrust, swept collision, every weapon, ownership and inventory replacement, enemy aim locking, crouch evasion, finite firing ranges, tower health, armor penetration, mixed waves, complete highlighted deployment waves and their single total charge, respawns and all five victory conditions. Large armies cannot evict live HQs during debris cleanup. New checks cover all eleven unit types across front boundaries, projectile and blast isolation, tower pattern order/aim/recovery, shield flanking and guard breaks, medic treatment and interruption, death cues/ejected equipment, low-health heartbeat timing, the six-slot mouse selector, and reinforcement routing to active fronts.
 
-The static check validates nine JavaScript modules, fifteen PNG images, 207 atlas cells, local entrypoint references and the existing hosting manifest. This static project has no dependency installation or compilation step.
+The static check validates eleven JavaScript modules and their local imports, fifteen PNG images, 207 atlas cells, local entrypoint references and the existing hosting manifest. This static project has no dependency installation or compilation step.
 
-## Complete siege comparisons
+## Current campaign comparisons
 
-The fixed scripted policy collects rewards, conserves ammunition, selects weapons, crouches/jumps, changes fronts to support its troops, and spends normal battle funds. It also dodges marked mortar impact zones, stays behind armor and avoids walking into a live HQ to pursue a target behind it. It receives no extra funds, health, damage, unlocked weapons or invulnerability. Army-disabled runs use the same aiming, loot and weapon logic; they do not deploy or follow friendly units between fronts.
+The fixed scripted controller uses normal funds, health, ammunition, rewards, movement, and deployment rules. It gets no extra resources or invulnerability. It collects supplies, switches weapons, follows armor, changes fronts, crouches/jumps, and dodges marked mortar impact zones. It is a simple repeatable policy, not an expert human player.
 
-| Mission | Seed | With army | Time | Waves deployed | Damage from deployed units | Without army |
-| --- | --- | --- | --- | --- | --- | --- |
-| Grassland | 91 | Victory, 2 lives left | 3:57 | 3 | 71% | Defeat at 3:00 |
-| Frozen | 42 | Victory, 3 lives left | 3:48 | 3 | 93% | Defeat at 2:03 |
-| Military Complex | 42 | Victory, 3 lives left | 7:36 | 6 | 80% | Defeat at 2:02 |
-| Volcanic | 91 | Victory, 1 life left | 6:41 | 6 | 84% | Defeat at 3:36 |
-| Final Battle | 91 | Victory, 3 lives left | 3:19 | 4 | 79% | Defeat at 2:24 |
+| Mission | Recruit with army (seed 91) | Lives left | Regular with army | Regular without army |
+| --- | --- | --- | --- | --- |
+| 1 | Victory at 3:15 | 3 | Victory at 5:56 | Defeat at 2:47 |
+| 2 | Victory at 5:02 | 3 | Defeat at 5:22 | Defeat at 1:55 |
+| 3 | Victory at 12:52 | 1 | Defeat at 4:27 | Defeat at 1:46 |
+| 4 | Victory at 8:53 | 2 | Defeat at 4:55 | Defeat at 1:49 |
+| 5 | Victory at 5:12 | 1 | Defeat at 3:19 | Defeat at 1:51 |
 
-These are reproducible regression fixtures, not a population estimate or proof that every human must deploy. Difficulty remains sensitive to positioning, ammo and deployment choices. The final battle check includes defeating the Warlord Samurai.
+Regular uses the previous fixture seeds: 91, 42, 42, 91, 91. This revision deliberately raises difficulty: the same controller now loses later Regular missions instead of clearing all five. Those defeats are retained in the report; they are not presented as victories or proof of human playability. Recruit still clears the entire campaign, including the mandatory Warlord Samurai. Deployed troops contribute 49–90% of total damage in the Recruit clears and 65–74% in the supported Regular runs.
 
-`npm run balance:check` writes the complete results to `artifacts/balance-report.json`. The five victories and five unsupported comparison outcomes are asserted.
+The old all-Regular-victories assertion was replaced to reflect the user's requested difficulty increase. `npm run balance:check` now asserts five complete Recruit victories, an introductory Regular victory, substantial army contribution, greater supported combat progress/survival in each Regular mission, and five unsupported Regular defeats. It writes all 15 unaltered scenario results to `artifacts/balance-report.json`. These are deterministic probes, not a population estimate or a substitute for human difficulty feedback.
 
 ## Rendering and browser contracts
 
@@ -44,3 +44,11 @@ The six new tests cover mirrored fort separation and camera limits, the full inf
 Inspected fresh offline renders of all eight infantry identities at six times, a commando death within the actual battlefield, and all fort positions across three fronts. Six consistent generated identities use five death poses; the grenadier, medic and melee enemies use articulated original sprites. Background clipping uses the existing atlas mask mechanism and the bitmap remains unchanged.
 
 All original balance fixture seeds were retained. Enemy health and damage were preserved; wave intervals increased by 40% for the longer march, and destroying an HQ now removes its front’s reinforcement share instead of redistributing it. No new browser interaction testing was performed for this revision. The new landing sound cue was validated in simulation and syntax checks; no listening comparison or replacement soundtrack is claimed.
+
+## Weapon, hit-feedback and difficulty revision — 15 September 2026
+
+Six added tests exercise reduced allied armor damage and full cohorts; increasing tower/HQ/boss/army stats and wave pressure; actual player damage after caps; muzzle/trajectory agreement in both directions and every tower pattern; instantaneous ALX penetration, single damage application and fixed visual origin; and projectile/melee/splash hit reactions without input lock. All 43 tests pass.
+
+Fresh offline sheets exercise seven fortification rigs at six angles, twelve representative weapon effects, and player feedback at impact, 0.06, 0.13 and 0.25 seconds. Buildings remain stationary while barrel assemblies rotate. The mortar trajectory solves against its moving muzzle and keeps the original target committed through a volley. Existing generated art is reused; no new bitmap or external dependency is required. Static validation covers all eleven modules and their imported local paths.
+
+No browser gameplay QA was performed during this revision. Browser use was limited to the user-requested original gameplay research and the preview/deployment handoff. Reference inspection and its limits are recorded in `research.md`.

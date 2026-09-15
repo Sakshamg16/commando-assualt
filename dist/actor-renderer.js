@@ -18,19 +18,29 @@ function arm(c,row,shoulder,wrist,h,facing){
  limb(c,row,4,shoulder,elbow);limb(c,row,5,elbow,wrist);
 }
 export function muzzleFlash(c,x,y,angle,kind,life=.08,size=1){
- if(life<=0)return;c.save();c.translate(x,y);c.rotate(angle);
- const energy=['electric','plasma','orb'].includes(kind),flame=kind==='flame',heavy=['rocket','cannon','shell','shotgun'].includes(kind);
- const length=(heavy?38:energy?27:flame?42:24)*size*(.8+life*4),width=(heavy?13:energy?9:6)*size;
- c.shadowColor=energy?'#5bd3ff':'#ffa347';c.shadowBlur=16;c.fillStyle=energy?'#75d4ff':'#ffae3c';
- c.beginPath();c.moveTo(-4,0);c.lineTo(9,-width*.7);c.lineTo(length*.45,-width);c.lineTo(length*.65,-2);c.lineTo(length,0);c.lineTo(length*.55,4);c.lineTo(length*.4,width);c.lineTo(4,width*.5);c.closePath();c.fill();
- c.shadowBlur=0;c.fillStyle='#fff8d9';c.beginPath();c.ellipse(6,0,length*.35,width*.35,0,0,Math.PI*2);c.fill();c.restore();
+ if(life<=0)return;c.save();c.translate(x,y);c.rotate(angle);c.scale(size,size);
+ const energy=['electric','plasma','orb'].includes(kind),heavy=['rocket','cannon','shell','shotgun'].includes(kind);
+ const phase=Math.floor(life*1000)%3,fade=Math.min(1,life/.035);c.globalAlpha=fade;
+ if(energy){
+  c.strokeStyle='#e1f5ff';c.lineWidth=1.4;c.shadowColor='#86cced';c.shadowBlur=6;
+  for(let i=0;i<4;i++){const side=i%2?-1:1;c.beginPath();c.moveTo(0,0);c.lineTo(7+i*3,side*(4+phase));c.lineTo(13+i*4,side*2);c.lineTo(17+i*4,side*(6+i));c.stroke();}
+ }else if(kind==='grenade'){
+  c.fillStyle='#e6dfc299';for(let i=0;i<4;i++){c.beginPath();c.arc(6+i*5,(i%2?1:-1)*3,5+i*1.1,0,Math.PI*2);c.fill();}
+ }else{
+  const length=(kind==='pistol'?15:kind==='shotgun'?32:heavy?30:kind==='flame'?35:21)*(1+phase*.12),width=heavy?12:kind==='pistol'?6:8;
+  c.shadowColor='#ffbd55';c.shadowBlur=5;c.fillStyle='#efab43';
+  c.beginPath();c.moveTo(-2,0);for(let i=0;i<11;i++){const a=(i/10-.5)*Math.PI,r=i%2?.5:1;c.lineTo(5+Math.cos(a)*length*r,Math.sin(a)*width*r);}c.closePath();c.fill();
+  c.fillStyle='#fff7d0';c.beginPath();c.moveTo(0,0);c.lineTo(length*.55,-width*.33);c.lineTo(length*.78,0);c.lineTo(length*.47,width*.38);c.closePath();c.fill();
+ }
+ c.restore();
 }
 export function drawHeldWeapon(c,e,weapon){
  const p=weaponPose(e,weapon),v=weapon.visual,image=cropSprite('weapons',weapon.sprite);if(!image)return p;
  c.save();c.translate(p.grip.x,p.grip.y);c.rotate(p.angle);c.scale(1,p.facing);
  c.drawImage(image,-p.width*v.gx,-p.height*v.gy,p.width,p.height);c.restore();
  if(!['melee','drill'].includes(weapon.kind))muzzleFlash(c,p.muzzle.x,p.muzzle.y,p.angle,e.role==='flamer'?'flame':weapon.kind,e.flash);
- if(weapon.kind==='drill'&&e.flash>0){c.save();c.strokeStyle='#b8e9f9';c.lineWidth=1.5;c.beginPath();c.ellipse(p.muzzle.x,p.muzzle.y,6,11,0,0,Math.PI*2);c.stroke();c.restore();}
+ if(weapon.kind==='rocket'&&e.flash>0){const rear=p.fromGrip(-p.width*.35);muzzleFlash(c,rear.x,rear.y,p.angle+Math.PI,'flame',e.flash*.55,.45);}
+ if(weapon.kind==='drill'&&e.flash>0){c.save();c.translate(p.muzzle.x,p.muzzle.y);c.rotate(p.angle);c.strokeStyle='#c9d0bc';c.lineWidth=1.5;for(let j=0;j<3;j++){c.beginPath();for(let i=0;i<15;i++){const x=i-15,y=Math.sin(i*.7+(e.shotSerial||0)*2+j*2.1)*(15-i)*.38;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}c.restore();}
  return p;
 }
 export function drawInfantry(c,e,weapon,row=0,time=0,deadAge=null){
@@ -40,14 +50,14 @@ export function drawInfantry(c,e,weapon,row=0,time=0,deadAge=null){
  const meta=frameFor('infantry-rig',row*6+index);if(!meta)return;
  const b=meta.bounds,scale=e.h/art['infantry-rigBounds'].rowReferenceHeight[row],w=(b[2]-b[0])*scale,h=(b[3]-b[1])*scale;
  const shoulder={x:e.x+e.facing*(meta.shoulder.x-(b[0]+b[2])/2)*scale,y:e.y+(meta.shoulder.y-b[3])*scale-bob};
- const p=weaponPose(e,weapon),s2={x:shoulder.x+e.facing*e.h*.06,y:shoulder.y+2};
+ const p=weaponPose(e,weapon);if(weapon.kind==='shotgun'&&(e.shotAge||0)>.1&&(e.shotAge||0)<.38){const pump=Math.sin((e.shotAge-.1)/.28*Math.PI)*e.h*.09;p.support.x-=p.axis.x*pump;p.support.y-=p.axis.y*pump;}const s2={x:shoulder.x+e.facing*e.h*.06,y:shoulder.y+2};
  c.save();
  c.save();c.filter='brightness(.75)';arm(c,row,s2,p.support,e.h,e.facing);c.restore();
  drawSprite(c,'infantry-rig',row*6+index,e.x,e.y-bob,w,h,e.facing<0);
  drawHeldWeapon(c,e,weapon);
  arm(c,row,shoulder,p.grip,e.h,e.facing);
  if(e.guard)drawSprite(c,'fortifications',7,e.x+e.facing*e.w*.47,e.y-3,e.h*.42,e.h*.75,e.facing<0);
- if(e.hurt>0){c.save();c.globalAlpha=.25*e.hurt/.14;c.globalCompositeOperation='screen';drawSprite(c,'infantry-rig',row*6+index,e.x,e.y-bob,w,h,e.facing<0);c.restore();}
+ if(e.hurt>0){c.save();c.globalAlpha=(e.type==='player'?.55:.25)*Math.min(1,e.hurt/(e.type==='player'?.2:.14));c.globalCompositeOperation='screen';drawSprite(c,'infantry-rig',row*6+index,e.x,e.y-bob,w,h,e.facing<0);c.restore();}
  c.restore();
 }
 
