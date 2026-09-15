@@ -1,7 +1,7 @@
 import {art,drawSprite,rectFor,drawMenu,cropSprite} from './assets.js';
 import {WEAPON_MAP,UNITS,VIEW,WORLD_WIDTH,formatMoney} from './data.js';
 import {clamp} from './simulation.js';
-import {drawInfantry,drawHeldWeapon,muzzleFlash} from './actor-renderer.js';
+import {drawInfantry,drawArticulatedDeath,drawHeldWeapon,muzzleFlash} from './actor-renderer.js';
 import {weaponPanelHit,WEAPON_PANEL} from './combat-geometry.js';
 export class Renderer {
  constructor(ctx){this.ctx=ctx;this.shake=true;this.pointer={x:0,y:0};this.elapsed=0;this.mapIcons=new Map();this.weaponMenu=false;this.reducedMotion=false;}
@@ -21,8 +21,8 @@ export class Renderer {
   for(const t of g.texts){c.save();c.globalAlpha=Math.min(1,t.life);c.strokeStyle='#172319';c.lineWidth=3;c.font='700 18px "Barlow Condensed",sans-serif';c.textAlign='center';c.strokeText(t.text,t.x,t.y);this.text(t.text,t.x,t.y,18,t.color,'center');c.restore();}
   this.hover(g);c.restore();this.atmosphere(g);this.lowHealth(g);this.hud(g);
   if(g.banner){const a=clamp(g.banner.t,0,1);c.save();c.globalAlpha=a;c.fillStyle='#152017bb';c.fillRect(182,175,660,92);c.fillStyle='#e1c268';c.fillRect(182,175,660,2);this.text(g.banner.text,512,216,31,'#f4d579','center',800);this.text(g.banner.detail,512,243,15,'#e5e5d1','center');c.restore();}
-  if(!g.player.alive&&g.phase==='playing'){c.fillStyle='#101a1577';c.fillRect(0,VIEW.top,1024,VIEW.bottom-VIEW.top);this.text('REGROUPING…',512,359,38,'#ffe8b4','center',800);this.text(`${g.lives} ${g.lives===1?'LIFE':'LIVES'} REMAINING`,512,391,18,'#dddfc6','center');}
-  if(g.phase==='playing')this.crosshair(g);
+  if(!g.player.alive&&g.phase==='playing'&&g.time-g.player.deadAt>1.25){c.save();c.globalAlpha=clamp((g.time-g.player.deadAt-1.25)*2,0,1);c.fillStyle='#101a1544';c.fillRect(0,VIEW.top,1024,VIEW.bottom-VIEW.top);this.text(g.lives>0?'REGROUPING…':'COMMANDO DOWN',512,330,32,'#ffe8b4','center',800);this.text(`${g.lives} ${g.lives===1?'LIFE':'LIVES'} REMAINING`,512,358,18,'#dddfc6','center');c.restore();}
+  if(g.phase==='playing'&&g.player.alive)this.crosshair(g);
  }
  background(g){const c=this.ctx,im=art['mission'+(g.mission.id+1)];if(!im){c.fillStyle='#222c23';c.fillRect(0,0,1024,768);return;}const sh=im.height,sw=Math.min(im.width,sh*1024/610),sx=clamp(g.camera.x/(WORLD_WIDTH-1024),0,1)*(im.width-sw);c.drawImage(im,sx,0,sw,sh,0,VIEW.top,1024,VIEW.bottom-VIEW.top);c.fillStyle=g.mission.id===2?'#15282944':'#18211a12';c.fillRect(0,VIEW.top,1024,VIEW.bottom-VIEW.top);}
  terrain(g){
@@ -50,15 +50,16 @@ export class Renderer {
   }else if(e.sprite<0&&!e.melee){
    const row=e.rigRow??(e.team>0?2:e.enemyRow===0?0:3);drawInfantry(c,e,WEAPON_MAP[e.weapon]||WEAPON_MAP.sg200,row,g.time,dead?age:null);
   }else if(e.melee){
+   if(dead){c.globalAlpha=clamp(6-age,0,1);if(age>1)c.filter='saturate(.55) brightness(.72)';drawArticulatedDeath(c,e,3,g.time,true);c.restore();return;}
    const wind=e.attack?1-e.attack.timer/e.attack.totalWindup:0,lunge=e.flash>0?e.facing*13:e.attack?-e.facing*6*wind:0;
-   c.translate(e.x+lunge,e.y);if(dead){c.translate((e.death?.dir||1)*Math.min(25,age*70),0);c.rotate((e.death?.dir||1)*clamp(age/.5,0,1)*Math.PI*.49);c.globalAlpha=clamp(6-age,0,1);}else c.rotate(e.attack?-e.facing*.12*wind:e.flash>0?e.facing*.18:0);
+    c.translate(e.x+lunge,e.y);c.rotate(e.attack?-e.facing*.12*wind:e.flash>0?e.facing*.18:0);
    const index=e.enemyRow*4+(e.vx===0?0:1+Math.floor(e.frame)%3),r=rectFor('enemies',index),scale=e.h/(art.enemiesBounds.rowReferenceHeight?.[e.enemyRow]||200);
    drawSprite(c,'enemies',index,0,0,(r[2]-r[0])*scale,(r[3]-r[1])*scale,e.facing<0);c.restore();c.save();
-   if(!dead&&e.flash>0){c.strokeStyle='#fff1bd';c.lineWidth=6;c.beginPath();c.arc(e.x+e.facing*20,e.y-e.h*.55,42,e.facing>0?-.9:2.2,e.facing>0?.9:4);c.stroke();}
+   if(e.flash>0){c.strokeStyle='#fff1bd';c.lineWidth=6;c.beginPath();c.arc(e.x+e.facing*20,e.y-e.h*.55,42,e.facing>0?-.9:2.2,e.facing>0?.9:4);c.stroke();}
   }else{
-   const bob=e.vx?Math.sin(e.frame*2)*1.2:0,drop=dead&&e.air?Math.min(g.ground(e.x,e.lane)-e.y,age*age*180):0;
+   const bob=e.vx?Math.sin(e.frame*2)*1.2:0;
    let height=e.h;if(dead){height*=1-clamp(age/.8,0,1)*.30;c.filter='grayscale(.8) brightness(.48)';c.globalAlpha=clamp(6-age,0,1);}
-   c.save();c.translate(e.x,e.y+bob+drop);if(e.facing<0)c.scale(-1,1);
+   c.save();c.translate(dead&&e.death?e.death.x:e.x,dead&&e.death?e.death.y:e.y+bob);if(dead&&e.death)c.rotate(e.death.angle);if(e.facing<0)c.scale(-1,1);
    const im=cropSprite('vehicles',e.sprite);if(!dead&&e.recoil>0&&e.sprite>=2&&!e.air){const cut=im.height*.52;c.drawImage(im,0,cut,im.width,im.height-cut,-e.w/2,-height*.48,e.w,height*.48);c.drawImage(im,0,0,im.width,cut,-e.w/2-e.recoil*5,-height,e.w,height*.52);}
    else c.drawImage(im,-e.w/2,-height,e.w,height);c.restore();
    if(!dead){const m=g.muzzle(e);muzzleFlash(c,m.x,m.y,e.aim??(e.facing>0?0:Math.PI),e.attackKind||'cannon',e.flash);}
@@ -75,7 +76,7 @@ export class Renderer {
   if(e.type==='boss')this.text(e.name.toUpperCase(),e.x,e.y-e.h-21,15,'#ffd396','center',800);
  }
  targetRing(g,x,y,r=65,team=-1){const c=this.ctx;c.save();c.strokeStyle=team<0?'#ff895b':'#d3e99a';c.globalAlpha=.6;c.lineWidth=2;c.setLineDash([8,5]);c.lineDashOffset=-g.time*18;c.beginPath();c.ellipse(x,y-4,r*.68,8,0,0,Math.PI*2);c.stroke();c.setLineDash([]);c.beginPath();c.moveTo(x-6,y-4);c.lineTo(x+6,y-4);c.moveTo(x,y-10);c.lineTo(x,y+2);c.stroke();c.restore();}
- player(g){const p=g.player;if(!p.alive)return;const c=this.ctx;c.save();if(!this.reducedMotion&&p.invulnerable>.3&&Math.floor(g.time*10)%2===0)c.globalAlpha=.62;drawInfantry(c,p,g.weapon,g.character,g.time);c.restore();this.text('▼',p.x,p.y-p.h-9,14,'#f7dd81','center');}
+ player(g){const p=g.player,c=this.ctx;c.save();if(p.alive&&!this.reducedMotion&&p.invulnerable>.3&&Math.floor(g.time*10)%2===0)c.globalAlpha=.62;drawInfantry(c,p,g.weapon,g.character,g.time,p.alive?null:g.time-p.deadAt);c.restore();if(p.alive)this.text('▼',p.x,p.y-p.h-9,14,'#f7dd81','center');}
  health(x,y,w,value,color){const c=this.ctx;c.fillStyle='#111910';c.fillRect(x-w/2-1,y-1,w+2,7);c.fillStyle='#3b4334';c.fillRect(x-w/2,y,w,5);c.fillStyle=color;c.fillRect(x-w/2,y,w*clamp(value,0,1),5);}
  bullet(b){
   const c=this.ctx,a=Math.atan2(b.vy,b.vx),friendly=b.team>0;c.save();

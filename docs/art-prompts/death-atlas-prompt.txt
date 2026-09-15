@@ -1,0 +1,27 @@
+Use case: stylized-concept.
+Asset type: one production 2D side-scroller character sprite atlas for death animations, PNG with genuine alpha transparency.
+
+REFERENCE IMAGE: the provided infantry-rig.png is ONLY a character identity, outfit, anatomy, painted shading, palette, and bold black outline reference. Preserve its eight recognizable row identities. Create NEW death-action drawings with complete attached human arms and hands. Do not copy its walking poses or its separated arm pieces.
+
+CANVAS AND GRID: landscape 2560 x 2048 pixels if supported, at least about 2000 x 1500. EXACTLY 8 horizontal rows and EXACTLY 5 vertical columns, forty separate full-body character sprites total. Uniform invisible cells, generous transparent space between sprites; no drawn grid or border. Each sprite wholly contained inside its own cell. Consistent anatomical scale in every pose: standing bodies about 180 pixels tall at 2560x2048, with the same limb lengths when fallen. Horizontal fallen bodies should be longer in width and shorter in height, never enlarged to fill the cell. Align each pose near the lower center of its cell, leaving ample clearance.
+
+ART: highly readable hand-painted arcade military sprites, muscular but plausible anatomy, rich restrained olive/brown/navy colors, sharp black outlines, subtly painted volume, matching the reference's recognizable style. All arms must be physically attached; both arms and both legs are present, hands expressive. No weapons.
+
+ROW IDENTITIES, top to bottom:
+Row 0: Jack, male, black hair, red tied headband, olive green tactical sleeveless vest, blue cargo pants, black boots, bare muscular arms, black fingerless gloves.
+Row 1: Mary, female, blonde ponytail, olive green tactical sleeveless vest, blue cargo pants, black boots, bare arms, black fingerless gloves.
+Row 2: allied infantry, round olive helmet and green military uniform/tactical vest, green sleeves, black boots and gloves.
+Row 3: enemy infantry, brown round helmet, brown military uniform/tactical vest, brown sleeves, black boots and gloves.
+Row 4: heavily armored dark navy blue shield trooper, navy helmet with narrow visor, navy body armor, gloves and boots. NO shield.
+Row 5: grenadier, tan hood, black cloth face mask, tan tactical clothing, gloves, black boots.
+Row 6: brown-helmet medic, brown military clothes and vest, a white armband with a small red medical cross clearly visible on attached upper arm, gloves and boots.
+Row 7: dark charcoal gas-mask flamethrower trooper, orange mask lenses, dark protective clothing and armor, a recognizable red fuel tank strapped to back, gloves and boots.
+
+COLUMN ACTIONS, left to right, same five-part human falling sequence on EVERY row. These characters start facing RIGHT; preserve the side-view design:
+Column 0: fatal-hit recoil, torso suddenly arching backward toward the left, head tossed back, both hands opening/releasing, legs still supporting the standing body. No injury marks.
+Column 1: knees buckle into a low forward slump, torso folds toward the right, one hand falling forward and the other trailing, head drops; a collapsing human body.
+Column 2: airborne mid-fall backward toward the left, torso diagonally reclined, head toward upper left, hips rotating, both knees bent and legs curled toward the right, arms thrown apart by momentum. This must be a distinct physically bent pose, NOT a rotated standing figure.
+Column 3: ground impact on back or side, head to the left, torso nearly horizontal, one bent knee raised and one arm raised from the impact, other limbs bent naturally.
+Column 4: settled dead body lying relaxed on back or side, head to the left and boots to the right, elongated horizontal silhouette, low flat torso, relaxed attached arms and mostly extended legs; no standing or crouching corpse.
+
+CRITICAL: distinct articulated anatomy in all five columns; complete human bodies; exactly forty sprites; each row retains one identity across all five frames. No detached limb components, no repeated upright silhouette rotated through the sequence. Genuine transparent empty background, no opaque background, no baked checkerboard, no ground, no cast ground shadows, no floor lines. No guns, no swords, no shields, no effects, no muzzle flashes, no blood, no wounds, no gore, no UI, no labels, no letters, no watermark.

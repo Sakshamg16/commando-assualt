@@ -83,7 +83,8 @@ export const ENEMY_FORMATIONS=[
  [[5,2],[4,6],[7,1],[9,2],[8,4],[7,6],[10,5],[8,7]],
 ];
 export const VIEW={w:1024,h:768,top:112,bottom:648};
-export const WORLD_WIDTH=3200;
+export const WORLD_WIDTH=5200;
+export const FORT_LAYOUT={hqInset:96,towerInset:500,towerSpacing:420,towerCount:4};
 export const formatMoney=n=>'$'+Math.floor(n).toLocaleString('en-US');
 export const ENEMIES=[
  {name:'Traitor',enemyRow:0,hp:310,speed:88,range:345,damage:30,rate:.3,weapon:'cult',w:35,h:62},

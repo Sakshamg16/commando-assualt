@@ -1,5 +1,5 @@
 import {Game} from '../dist/simulation.js';
-import {WEAPON_MAP,UNITS} from '../dist/data.js';
+import {WEAPON_MAP,UNITS,WORLD_WIDTH,FORT_LAYOUT} from '../dist/data.js';
 
 export function playMission(mission,{difficulty='regular',army=true,seed=91,maxTime=1200,onStep=null}={}){
  const g=new Game(seed).start(mission,difficulty);let lastDeploy=-10,lastJump=-10,lastFront=0,focusLane=0;const dt=1/60;
@@ -24,9 +24,10 @@ export function playMission(mission,{difficulty='regular',army=true,seed=91,maxT
   const structure=enemy&&['base','turret'].includes(enemy.type);
   const slots=g.loadout.map((id,i)=>({w:WEAPON_MAP[id],i})).filter(({w})=>w&&w.kind!=='melee'&&w.kind!=='drill'&&g.ammo[w.id]>0);
   slots.sort((a,b)=>(b.w.damage*b.w.pellets/b.w.rate*(structure?b.w.structure:1))-(a.w.damage*a.w.pellets/a.w.rate*(structure?a.w.structure:1)));g.weaponSlot=slots[0]?.i||1;
-  const target=enemy||{x:2900,y:g.ground(2900,p.lane),h:50,w:50};
+  const destination=WORLD_WIDTH-FORT_LAYOUT.hqInset-220;
+  const target=enemy||{x:destination,y:g.ground(destination,p.lane),h:50,w:50};
   const distance=g.weapon.range*.8+(target.w||30)*.3;
-  let desired=enemy?target.x-(target.x>=p.x?distance:-distance):2850;
+  let desired=enemy?target.x-(target.x>=p.x?distance:-distance):destination;
   const cover=allies.filter(e=>e.lane===p.lane&&e.x>p.x-180&&e.x<target.x&&e.unitIndex>=5&&!e.air).sort((a,b)=>b.x-a.x)[0];
   if(cover)desired=Math.min(desired,cover.x-65);
   const supplies=g.pickups.filter(item=>Math.abs(item.y-(p.y-24))<75&&Math.abs(item.x-p.x)<430&&(item.type==='weapon'&&!g.loadout.includes(item.weapon)||item.type==='health'&&p.hp<p.maxHp*.7||item.type==='ammo'&&g.ammo[g.weapon.id]<g.weapon.ammo*.2)).sort((a,b)=>(a.type==='health'&&p.hp<p.maxHp*.5?-600:0)+Math.abs(a.x-p.x)-(b.type==='health'&&p.hp<p.maxHp*.5?-600:0)-Math.abs(b.x-p.x));

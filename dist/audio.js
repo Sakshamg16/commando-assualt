@@ -42,6 +42,7 @@ export class AudioEngine {
   }else if(e.type==='explosion'){this.hiss(e.large?.7:.24,e.large?.9:.42,1100);this.tone(85,e.large?.6:.2,'sine',.6,t,this.fxBus,24);}
   else if(e.type==='enemyDeath'){if(t-this.lastDeath<.15)return;this.lastDeath=t;this.grunt(e.variant);}
   else if(e.type==='death'){this.grunt(2);this.tone(92,.45,'sine',.3,t,this.fxBus,27);}
+  else if(e.type==='bodyImpact'){if(t-(this.lastImpact||0)<.07)return;this.lastImpact=t;this.hiss(e.heavy?.22:.1,e.heavy?.32:.17,e.heavy?1100:680);this.tone(e.heavy?85:110,e.heavy?.2:.12,'sine',e.heavy?.25:.18,t,this.fxBus,35);}
   else if(e.type==='vehicleDeath'){this.hiss(e.large?.9:.45,.65,950);this.tone(130,.4,'sawtooth',.22,t,this.fxBus,25);for(let i=0;i<3;i++)this.tone(430+i*193,.10,'triangle',.12,t+.07+i*.11,this.fxBus,95);}
   else if(e.type==='heartbeat'){this.tone(57,.13,'sine',.32);this.tone(49,.17,'sine',.24,t+.19);}
   else if(e.type==='ricochet'){if(t-this.lastRicochet<.1)return;this.lastRicochet=t;this.tone(1600,.09,'triangle',.11,t,this.fxBus,430);}

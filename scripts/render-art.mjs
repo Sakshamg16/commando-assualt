@@ -3,10 +3,12 @@ import {createRequire} from 'node:module';
 import {art,drawMenu} from '../dist/assets.js';
 import {Renderer} from '../dist/render.js';
 import {Game} from '../dist/simulation.js';
+import {WEAPON_MAP,WORLD_WIDTH} from '../dist/data.js';
+import {drawInfantry} from '../dist/actor-renderer.js';
 const require=createRequire(import.meta.url);const {createCanvas,loadImage}=require(process.argv[2]||'@napi-rs/canvas');
 globalThis.document={createElement:()=>createCanvas(1,1)};
 await fs.mkdir('artifacts',{recursive:true});
-for(const name of ['infantry','vehicles','structures','weapons','mission1','mission2','mission3','mission4','mission5','terrain','enemies','infantry-rig','fortifications','loot']){art[name]=await loadImage(`dist/assets/${name}.png`);if(['infantry','vehicles','structures','weapons','terrain','enemies','infantry-rig','fortifications','loot'].includes(name))art[name+'Bounds']=JSON.parse(await fs.readFile(`dist/assets/${name}.bounds.json`));}
+for(const name of ['infantry','vehicles','structures','weapons','mission1','mission2','mission3','mission4','mission5','terrain','enemies','infantry-rig','fortifications','loot','infantry-deaths']){art[name]=await loadImage(`dist/assets/${name}.png`);if(['infantry','vehicles','structures','weapons','terrain','enemies','infantry-rig','fortifications','loot','infantry-deaths'].includes(name))art[name+'Bounds']=JSON.parse(await fs.readFile(`dist/assets/${name}.bounds.json`));}
 const canvas=createCanvas(1024,768),ctx=canvas.getContext('2d');drawMenu(ctx,0);await fs.writeFile('artifacts/menu-art.png',canvas.toBuffer('image/png'));
 for(let i=0;i<5;i++){const g=new Game().start(i);g.banner=null;g.player.x=1350;g.player.y=g.ground(1350);g.camera={x:920,y:g.player.y-450};g.time=12;g.spawnUnit(7,1,0,1270);g.spawnUnit(0,1,0,1180);g.spawnUnit(2,1,0,1450);g.spawnUnit(4,-1,0,1710);g.spawnUnit(6,-1,0,1910);if(i>=2)g.spawnBoss(i===4?6:i===3?4:3,Math.min(1,g.mission.lanes-1));g.banner=null;const r=new Renderer(ctx);r.pointer={x:800,y:430};r.render(g);await fs.writeFile(`artifacts/mission-${i+1}.png`,canvas.toBuffer('image/png'));}
 console.log('Rendered menu artwork and five battlefields using the game renderer.');
@@ -19,6 +21,28 @@ for(const mission of [0,2]){
  const g=new Game().start(mission);g.player.x=1300;g.player.y=g.ground(1300);g.camera={x:900,y:g.player.y-450};g.banner=null;g.player.invulnerable=0;
  for(let frame=0;frame<(mission===0?24:30);frame++){g.updatePlayer(1/60,{jump:frame===0});g.updateCamera(1/60);}
  new Renderer(ctx).render(g);await fs.writeFile(`artifacts/jump-${mission+1}.png`,canvas.toBuffer('image/png'));
+}
+
+// Contact sheet of the actual death renderer, at the same scale and floor baseline.
+{
+ const sheet=createCanvas(1380,1120),c=sheet.getContext('2d'),times=[.04,.2,.4,.57,.82,1.4];
+ c.fillStyle='#223028';c.fillRect(0,0,sheet.width,sheet.height);
+ const labels=['JACK','MARY','ALLIED INFANTRY','ENEMY INFANTRY','SHIELD TROOPER','GRENADIER','MEDIC','FLAME TROOPER'];
+ for(let row=0;row<8;row++)for(let column=0;column<times.length;column++){
+  const g=new Game().start(2);g.entities=[];g.character=Math.min(row,1);const e=row<2?g.player:g.spawnEnemyVariant(row>=4?row+4:1,0,0);
+  e.x=0;e.y=800;e.h=88;e.invulnerable=0;e.facing=1;g.damage(e,e.hp,e.team>0?-1:1,'player',{kind:'rifle',vx:600});
+  for(let i=0;i<Math.ceil(times[column]*120);i++){g.time+=1/120;g.updateDeaths(1/120);}
+  const x=column*230+110,y=row*136+127,dx=e.death.x;c.save();c.translate(x-dx,y-800);
+  drawInfantry(c,e,WEAPON_MAP.sg200,row,g.time,g.time-e.deadAt);c.restore();
+  c.fillStyle='#e5d69f';c.font='12px sans-serif';c.fillText(`${column===0?labels[row]+' · ':''}${times[column]}s`,column*230+10,row*136+16);
+  c.strokeStyle='#60705b';c.beginPath();c.moveTo(column*230+8,y+1);c.lineTo(column*230+221,y+1);c.stroke();
+ }
+ await fs.writeFile('artifacts/death-poses.png',sheet.toBuffer('image/png'));
+ const g=new Game().start(0);g.banner=null;g.player.x=WORLD_WIDTH-2000;g.player.y=g.ground(g.player.x);g.player.invulnerable=0;g.camera={x:g.player.x-400,y:g.player.y-450};g.damage(g.player,g.player.hp,-1,'unit',{kind:'rocket',vx:-500});
+ for(let i=0;i<60;i++){g.time+=1/60;g.updateDeaths(1/60);g.updateEffects(1/60);}new Renderer(ctx).render(g);await fs.writeFile('artifacts/player-death.png',canvas.toBuffer('image/png'));
+ const overview=createCanvas(1300,390),o=overview.getContext('2d');o.fillStyle='#223028';o.fillRect(0,0,1300,390);o.save();o.translate(0,-20);o.scale(1300/WORLD_WIDTH,.43);const r=new Renderer(o),layout=new Game().start(2);layout.banner=null;
+ for(let lane=0;lane<3;lane++){o.strokeStyle='#9dad84';o.lineWidth=4;o.beginPath();o.moveTo(0,layout.ground(0,lane));o.lineTo(WORLD_WIDTH,layout.ground(0,lane));o.stroke();}
+ for(const e of layout.entities.filter(e=>['base','turret'].includes(e.type)))r.entity(layout,e);o.restore();await fs.writeFile('artifacts/tower-spacing.png',overview.toBuffer('image/png'));
 }
 ctx.fillStyle='#15221c';ctx.fillRect(0,0,1024,768);const effects=new Renderer(ctx);
 effects.text('PROJECTILE EFFECTS — ACTUAL GAME RENDERER',40,48,26,'#efdda6');

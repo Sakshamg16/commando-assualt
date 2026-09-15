@@ -25,3 +25,9 @@ Generated with the built-in ImageGen tool in three independent requests (no CLI 
 - [Exact final prompt set](combat-revision.json).
 
 Saved in `/Users/saksham/Code/blender/commando-assaults/dist/assets/`; prompt set in `/Users/saksham/Code/blender/commando-assaults/docs/art-prompts/combat-revision.json`.
+
+## Death animation revision
+
+One built-in ImageGen request produced [infantry-deaths.png](../../dist/assets/infantry-deaths.png); the exact request is [death-atlas-prompt.txt](death-atlas-prompt.txt). The generated bitmap is preserved unchanged. Its checkerboard was baked into RGB, so the existing runtime atlas clipping system uses measured foreground masks from `scripts/map-death-atlas.mjs` to isolate the painted silhouettes. This is the same mask-run mechanism used for the original opaque weapon atlas.
+
+The requested eight identities yielded seven rows. Six rows consistently match Jack, Mary, allied infantry, enemy infantry, shield trooper and flame trooper, and supply five poses each. The inconsistent grenadier/medic row is unused. Those two roles and the original melee enemies instead bend the existing sprite pieces at their hips and shoulders, preserving their identities. Source bounds and limitations are recorded in [death-atlas-source-bounds.json](death-atlas-source-bounds.json).

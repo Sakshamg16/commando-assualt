@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game,segmentHit} from '../dist/simulation.js';
-import {MISSIONS,UNITS,WEAPONS,WEAPON_MAP,VIEW} from '../dist/data.js';
+import {MISSIONS,UNITS,WEAPONS,WEAPON_MAP,VIEW,WORLD_WIDTH} from '../dist/data.js';
+import {deathFrame} from '../dist/death-animation.js';
 const step=(g,n,input={})=>{for(let i=0;i<n;i++)g.update(1/60,input);};
 test('all five missions create the correct fronts, funds, HQs, barbettes and weapons',()=>{for(const m of MISSIONS){const g=new Game().start(m.id);assert.equal(g.money,m.money);for(const team of [1,-1]){assert.equal(g.entities.filter(e=>e.type==='base'&&e.team===team).length,m.lanes);assert.equal(g.entities.filter(e=>e.type==='turret'&&e.team===team).length,m.lanes*4);}assert.deepEqual(g.loadout,['knife',...m.loadout.slice(0,2),null,null,null]);}});
 test('each reinforcement tier deploys every highlighted cohort for one wave price',()=>{for(let i=0;i<UNITS.length;i++){const g=new Game().start(2);g.money=UNITS[i].cost;const preview=g.deploymentPreview();assert.equal(preview.tier,i);assert.equal(g.dispatch(),true);assert.equal(g.money,0);const allies=g.entities.filter(e=>e.team>0&&e.type==='unit');assert.equal(allies.length,preview.units);for(let type=0;type<=i;type++)assert.equal(allies.filter(e=>e.unitIndex===type).length,UNITS[type].count);assert.equal(allies.some(e=>e.unitIndex>i),false);assert.ok(new Set(allies.map(e=>e.lane)).size>=2);assert.equal(g.stats.deployments,1);assert.equal(g.stats.unitsDeployed,preview.units);assert.equal(g.dispatch(i),false);}});
@@ -15,7 +16,7 @@ test('manual tier selection highlights and sends its full wave without spending 
 test('movement follows slopes, jumping reaches upper platforms and drop descends one floor',()=>{const a=new Game().start(0);step(a,60,{right:true});assert.ok(a.player.x>400);assert.ok(Math.abs(a.player.y-a.ground(a.player.x))<.01);const g=new Game().start(2);step(g,1,{jump:true});step(g,90);assert.equal(g.player.lane,1);assert.equal(g.player.grounded,true);g.dropDown();step(g,80);assert.equal(g.player.lane,0);assert.equal(g.player.grounded,true);});
 test('swept collision catches fast bullets without tunneling',()=>{assert.ok(segmentHit(0,5,1000,5,100,0,110,10)!==false);assert.equal(segmentHit(0,15,1000,15,100,0,110,10),false);});
 test('all weapons have distinct usable data, consume ammo and damage a hostile target',()=>{assert.equal(WEAPONS.length,24);for(const w of WEAPONS){const g=new Game().start();g.entities=[];g.loadout=['knife',w.id];g.weaponSlot=1;g.ammo[w.id]=w.ammo;const target=g.spawnUnit(7,-1,0,g.player.x+(w.range&&w.range<150?48:180));target.speed=0;target.range=0;target.hp=target.maxHp=100000;g.player.aim=Math.atan2(target.y-43-(g.player.y-43),target.x-g.player.x);g.firePlayer();for(let i=0;i<90;i++)g.updateBullets(1/60);assert.ok(target.hp<100000,`${w.id} should deal damage`);if(Number.isFinite(w.ammo))assert.equal(g.ammo[w.id],w.ammo-1);}});
-test('friendly fire is ignored; hostile damage and respawn consume a life',()=>{const g=new Game().start();const p=g.player;p.invulnerable=0;const hp=p.hp;g.damage(p,40,1);assert.equal(p.hp,hp);g.damage(p,hp+1,-1);assert.equal(g.lives,2);assert.equal(p.alive,false);step(g,125);assert.equal(p.alive,true);assert.equal(p.hp,p.maxHp);});
+test('friendly fire is ignored; hostile damage and respawn consume a life',()=>{const g=new Game().start();const p=g.player;p.invulnerable=0;const hp=p.hp;g.damage(p,40,1);assert.equal(p.hp,hp);g.damage(p,hp+1,-1);assert.equal(g.lives,2);assert.equal(p.alive,false);step(g,155);assert.equal(p.alive,true);assert.equal(p.hp,p.maxHp);});
 test('ammo and health supplies apply; special weapons replace a non-default slot',()=>{const g=new Game().start();g.player.hp=100;g.ammo[g.weapon.id]=0;g.pickups=[{x:g.player.x,y:g.player.y-24,type:'ammo',life:2}];g.updatePickups(1/60);assert.equal(g.ammo[g.weapon.id],g.weapon.ammo);g.pickups=[{x:g.player.x,y:g.player.y-24,type:'health',life:2}];g.updatePickups(1/60);assert.ok(g.player.hp>100);g.weaponSlot=0;g.pickups=[{x:g.player.x,y:g.player.y-24,type:'weapon',weapon:'terminator',life:2}];g.updatePickups(1/60);assert.equal(g.weapon.id,'terminator');assert.equal(g.loadout[0],'knife');assert.equal(g.ammo.terminator,750);});
 test('victory requires every enemy HQ; final battle also requires the Samurai',()=>{for(let i=0;i<5;i++){const g=new Game().start(i);const bases=g.entities.filter(e=>e.type==='base'&&e.team<0);for(const b of bases.slice(1))b.hp=0;step(g,1);assert.equal(g.phase,'playing');bases[0].hp=0;step(g,1);if(i===4){assert.equal(g.phase,'playing');assert.equal(g.samuraiSpawned,true);for(const e of g.entities)if(e.type==='boss')e.hp=0;step(g,1);}assert.equal(g.phase,'victory');}});
 test('pause freezes simulation and mission restart resets transient state',()=>{const g=new Game().start();step(g,10);const time=g.time;g.setPause();step(g,50,{right:true});assert.equal(g.time,time);g.start(3);assert.equal(g.mission.id,3);assert.equal(g.time,0);assert.equal(g.money,75000);assert.equal(g.lives,3);});
@@ -192,4 +193,64 @@ test('the large weapon selector exposes all six slots without treating the battl
 test('new waves reinforce active fronts without transferring existing troops',()=>{
  const g=new Game().start(2);const existing=g.spawnUnit(7,1,0,1600);for(const e of g.entities)if(e.team<0&&e.lane===0)e.hp=0;g.money=20000;
  assert.equal(g.dispatch(5),true);assert.equal(existing.lane,0);const wave=g.entities.filter(e=>e.team>0&&e.type==='unit'&&e!==existing);assert.ok(wave.every(e=>e.lane===1||e.lane===2));assert.equal(wave.length,17);
+});
+
+test('expanded battlefields give both armies separated, mirrored fortifications',()=>{
+ assert.ok(WORLD_WIDTH>=5000);
+ for(const m of MISSIONS){const g=new Game().start(m.id);
+  for(let lane=0;lane<m.lanes;lane++){
+   const left=g.entities.filter(e=>e.team>0&&e.lane===lane&&['base','turret'].includes(e.type)).sort((a,b)=>a.x-b.x);
+   const right=g.entities.filter(e=>e.team<0&&e.lane===lane&&['base','turret'].includes(e.type)).sort((a,b)=>b.x-a.x);
+   for(let i=0;i<left.length;i++){
+    assert.equal(left[i].x+right[i].x,WORLD_WIDTH);
+    if(i)for(const forts of [left,right])assert.ok(Math.abs(forts[i].x-forts[i-1].x)-(forts[i].w+forts[i-1].w)/2>=220,'walkable space between neighboring structures');
+   }
+   assert.ok(right.at(-1).x-left.at(-1).x>=1600,'room for the two armies to meet');
+  }
+  g.player.x=WORLD_WIDTH-130;g.player.y=g.ground(g.player.x);for(let i=0;i<120;i++)g.updateCamera(1/60);
+  assert.ok(Math.abs(g.camera.x-(WORLD_WIDTH-VIEW.w))<1);
+ }
+});
+
+test('fatal gunfire has a full fall sequence, settles on its own front and plays one landing cue',()=>{
+ const g=new Game().start(2);g.events=[];const e=g.spawnUnit(0,-1,1,900);e.cooldown=10;g.damage(e,e.hp,1,'player',{kind:'rifle',vx:900});
+ const poses=new Set([deathFrame(e,g.time)]);
+ for(let i=0;i<120;i++){g.time+=1/60;g.updateDeaths(1/60);poses.add(deathFrame(e,g.time));}
+ assert.deepEqual([...poses].sort(),[0,1,2,3,4]);assert.ok(e.death.x>e.x);assert.equal(e.death.settled,true);
+ assert.equal(e.death.y,g.ground(e.death.x,1));assert.equal(e.lane,1);assert.equal(e.hp,0);
+ assert.equal(g.events.filter(e=>e.type==='bodyImpact').length,1);
+});
+
+test('explosions throw bodies farther and impact direction follows the projectile or blast origin',()=>{
+ const make=(kind,vx)=>{const g=new Game().start(2),e=g.spawnUnit(0,-1,0,1000);g.damage(e,e.hp,1,'player',{kind,vx});for(let i=0;i<150;i++){g.time+=1/60;g.updateDeaths(1/60);}return e;};
+ const bullet=make('rifle',600),blast=make('rocket',600),rear=make('rifle',-600);
+ assert.ok(blast.death.x-blast.x>(bullet.death.x-bullet.x)*2);assert.ok(rear.death.x<rear.x);
+ const g=new Game().start(2),e=g.spawnUnit(0,-1,0,1000);g.explode(1010,e.y-30,90,10000,1,false,{team:1,kind:'rocket',vx:600,shooter:'player'});assert.equal(e.death.dir,-1);
+});
+
+test('player death remains visible before respawn and cannot move, fire or collect loot',()=>{
+ const g=new Game().start(2),p=g.player;p.invulnerable=0;p.x=1200;p.y=g.ground(p.x);g.events=[];g.damage(p,p.hp,-1,'unit',{kind:'rocket',vx:-500});
+ assert.ok(p.death);assert.equal(p.alive,false);const ammo=g.ammo[g.weapon.id],x=p.x;
+ g.pickups=[{x:p.x,y:p.y-24,lane:0,type:'health',life:5}];
+ for(let i=0;i<65;i++){g.time+=1/60;g.updatePlayer(1/60,{right:true,fire:true,jump:true});g.updateDeaths(1/60);g.updatePickups(1/60);}
+ assert.equal(p.alive,false);assert.equal(p.x,x);assert.equal(g.ammo[g.weapon.id],ammo);assert.equal(g.pickups.length,1);assert.equal(deathFrame(p,g.time),4);
+ for(let i=0;i<95;i++){g.time+=1/60;g.updatePlayer(1/60,{});g.updateDeaths(1/60);}
+ assert.equal(p.alive,true);assert.equal(p.death,null);assert.equal(p.deadAt,null);assert.equal(g.lives,2);assert.equal(p.hp,p.maxHp);
+ assert.equal(g.events.filter(e=>e.type==='respawn').length,1);
+});
+
+test('aircraft crash onto their own front before remaining as a wreck',()=>{
+ const g=new Game().start(2),e=g.spawnUnit(9,-1,2,1000);g.damage(e,e.hp,1,'player',{kind:'rocket',vx:500});const y=e.y;
+ for(let i=0;i<120;i++){g.time+=1/60;g.updateDeaths(1/60);}
+ assert.ok(e.death.y>y);assert.equal(e.death.y,g.ground(e.death.x,2));assert.equal(e.death.settled,true);assert.ok(e.death.angle!==0);
+});
+
+test('destroying an enemy HQ removes its reinforcement share without swelling other fronts',()=>{
+ const whole=new Game(42).start(3),captured=new Game(42).start(3);
+ const beforeWhole=whole.nextId,beforeCaptured=captured.nextId;
+ captured.entities.find(e=>e.type==='base'&&e.team<0&&e.lane===1).hp=0;
+ whole.updateSpawns(3.1);captured.updateSpawns(3.1);
+ const count=(g,start,lane)=>g.entities.filter(e=>e.id>=start&&e.type==='unit'&&e.team<0&&e.lane===lane).length;
+ assert.ok(count(whole,beforeWhole,1)>0);assert.equal(count(captured,beforeCaptured,1),0);
+ for(const lane of [0,2])assert.equal(count(captured,beforeCaptured,lane),count(whole,beforeWhole,lane));
 });
