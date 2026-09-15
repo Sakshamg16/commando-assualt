@@ -1,0 +1,30 @@
+Use case: stylized-concept
+Asset type: production-ready RGBA sprite atlas for a 2D side-view military action game.
+Primary request: create ONE original square 1024 x 1024 PNG with REAL transparent alpha background. Arrange exactly 16 isolated sprites in a strict invisible 4-column by 4-row grid. Each cell is exactly 256 x 256 pixels. No visible grid, no labels, no text, no solid background, no baked checkerboard. Clear fully transparent gutters between cells. All artwork stays inside its assigned cell with at least 24 pixels clear padding on every side.
+
+Style/medium: gritty hand-painted Flash-era comic game art; bold dark contour lines, readable chunky silhouettes, textured olive and charcoal steel, brass and warm metal highlights. Coherent art style across the atlas. Orthographic side elevation, no perspective tilt. Designed for gameplay at 32-55 pixels wide for missiles, 60-170 pixels for explosions, and 60-130 pixels for decals.
+
+Exact layout, left to right:
+ROW 0, cell centers at (128,128), (384,128), (640,128), (896,128): FOUR DISTINCT PROJECTILES. Every projectile is perfectly horizontal, tail on LEFT and nose pointing precisely RIGHT. No attached fire, smoke, motion trails, or exhaust. Fit each full silhouette inside its cell.
+Column 0: a chunky olive high-explosive cannon shell, rounded pointed nose at right, brass band near its left base.
+Column 1: a small finned micro missile with a RED pointed tip at right, compact pale olive steel body, small fins at left.
+Column 2: a large finned siege rocket, olive and charcoal steel with an orange band, sharp nose at right, substantial tail fins at left.
+Column 3: a huge heavy two-stage HQ rocket, silver and olive body with distinct two-stage sectioning and four fins, massive readable silhouette and pointed nose at right.
+
+ROW 1, centers at y=384: FOUR CONSECUTIVE ROCKET EXHAUST ANIMATION FRAMES. No projectile or nozzle hardware. In every cell the exact nozzle-origin anchor is at local coordinate (210,128), at the RIGHT side of the cell, and the bright flame extends LEFT from that anchor. Four different ragged orange-and-cream flame shapes with trailing translucent grey smoke at the left. Keep the anchor position identical across all four frames. Clearly separate flame from transparent surroundings; fit flame and smoke in local x=28 through x=210, y=48 through y=208. No exhaust extending to the right.
+
+ROW 2, centers at (128,640), (384,640), (640,640), (896,640): FOUR SUCCESSIVE ROUND GROUND-COMBAT EXPLOSION ANIMATION FRAMES. Same center anchor in every cell.
+Column 0: initial bright cream-yellow star flash with orange spikes.
+Column 1: expanding round rolling orange blast with cream hot center.
+Column 2: larger smoky orange round fire bloom and thick charcoal smoke lobes.
+Column 3: dissipating round dark charcoal-grey smoke, a few faint orange embers.
+No ground planes, scenery, craters, or debris that crosses cells. Keep each entire frame comfortably within its square.
+
+ROW 3, centers at (128,896), (384,896), (640,896), (896,896): FOUR PROGRESSIVELY DAMAGED CONCRETE DECALS ONLY, intended as TRANSPARENT OVERLAYS on an existing concrete tower facade. Draw ONLY crack lines, chipped edges around holes, scorch marks, and soot; all unaffected facade space must remain transparent. Each decal occupies a similar roughly circular 180 x 180 pixel footprint.
+Column 0: sparse branching hairline cracks, no solid facade.
+Column 1: larger branching cracks and ONE small chipped dark hole.
+Column 2: scorched branching cracks with TWO irregular small dark holes.
+Column 3: severe black soot and scorch stains with jagged cracks and chipped hole edges.
+Critical decal constraint: NO building, NO wall, NO concrete slab, NO rectangular or circular base plate, NO solid grey fill beneath the cracks. The cracks and soot float as isolated overlay marks on actual transparency.
+
+Constraints: strict 4 x 4 ordering, generous transparent cell gutters, exactly one intended asset per cell, no sprite touching another cell. Actual alpha channel transparency throughout all negative space, including between cracks in the bottom row. No background scene. No characters, symbols, lettering, watermarks, UI, grid lines, or checkerboard.

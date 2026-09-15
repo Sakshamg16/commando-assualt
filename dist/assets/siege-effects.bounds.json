@@ -1,0 +1,160 @@
+{
+  "width": 1254,
+  "height": 1254,
+  "columns": 4,
+  "rows": 4,
+  "frames": [
+    [
+      {
+        "bounds": [
+          40,
+          132,
+          298,
+          205
+        ],
+        "name": "he_shell"
+      },
+      {
+        "bounds": [
+          363,
+          122,
+          596,
+          211
+        ],
+        "name": "micro_missile"
+      },
+      {
+        "bounds": [
+          650,
+          99,
+          913,
+          231
+        ],
+        "name": "siege_rocket"
+      },
+      {
+        "bounds": [
+          957,
+          92,
+          1231,
+          238
+        ],
+        "name": "hq_rocket"
+      }
+    ],
+    [
+      {
+        "bounds": [
+          48,
+          424,
+          286,
+          507
+        ],
+        "name": "exhaust_0"
+      },
+      {
+        "bounds": [
+          345,
+          399,
+          599,
+          537
+        ],
+        "name": "exhaust_1"
+      },
+      {
+        "bounds": [
+          651,
+          387,
+          913,
+          547
+        ],
+        "name": "exhaust_2"
+      },
+      {
+        "bounds": [
+          952,
+          392,
+          1225,
+          546
+        ],
+        "name": "exhaust_3"
+      }
+    ],
+    [
+      {
+        "bounds": [
+          59,
+          676,
+          271,
+          893
+        ],
+        "name": "explosion_0"
+      },
+      {
+        "bounds": [
+          349,
+          670,
+          603,
+          903
+        ],
+        "name": "explosion_1"
+      },
+      {
+        "bounds": [
+          637,
+          649,
+          925,
+          909
+        ],
+        "name": "explosion_2"
+      },
+      {
+        "bounds": [
+          962,
+          665,
+          1225,
+          907
+        ],
+        "name": "explosion_3"
+      }
+    ],
+    [
+      {
+        "bounds": [
+          80,
+          988,
+          264,
+          1199
+        ],
+        "name": "damage_0"
+      },
+      {
+        "bounds": [
+          362,
+          967,
+          575,
+          1217
+        ],
+        "name": "damage_1"
+      },
+      {
+        "bounds": [
+          672,
+          973,
+          887,
+          1217
+        ],
+        "name": "damage_2"
+      },
+      {
+        "bounds": [
+          974,
+          975,
+          1218,
+          1212
+        ],
+        "name": "damage_3"
+      }
+    ]
+  ]
+}

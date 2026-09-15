@@ -1,6 +1,12 @@
 import {Game} from '../dist/simulation.js';
 import {WEAPON_MAP,UNITS,WORLD_WIDTH,FORT_LAYOUT} from '../dist/data.js';
 
+export function playPassiveArmy(mission,{difficulty='regular',seed=91,maxTime=1200}={}){
+ const g=new Game(seed).start(mission,difficulty);g.dispatch();const remainingFunds=g.money;
+ for(let frame=0;frame<60*maxTime&&g.phase==='playing';frame++)g.update(1/60);
+ return {difficulty,army:true,passive:true,remainingFunds,...g.snapshot(),mission:mission+1,lives:g.lives};
+}
+
 export function playMission(mission,{difficulty='regular',army=true,seed=91,maxTime=1200,onStep=null}={}){
  const g=new Game(seed).start(mission,difficulty);let lastDeploy=-10,lastJump=-10,lastFront=0,focusLane=0;const dt=1/60;
  for(let frame=0;frame<60*maxTime&&g.phase==='playing';frame++){
@@ -18,7 +24,7 @@ export function playMission(mission,{difficulty='regular',army=true,seed=91,maxT
    const airThreat=living.filter(e=>e.team<0&&e.air).length,airCover=allies.filter(e=>e.air).length;
    const budget=g.stats.deployments===0&&g.money>=75000?75000:airThreat>airCover?50000:allies.length>=3?40000:Math.min(30000,g.mission.money);
    if(g.money>=budget){if(budget===75000)chosen=10;else if(budget===50000)chosen=9;else if(g.money>=40000)chosen=8;else if(g.money>=30000)chosen=7;else if(g.money>=25000)chosen=6;else if(g.money>=20000)chosen=5;}
-   else if(allies.length===0&&g.money>=7500&&airThreat<=airCover)chosen=2;
+   else if(allies.reduce((sum,e)=>sum+e.hp,0)<5000*g.mission.lanes&&g.money>=7500)chosen=g.bestUnit();
    if(chosen>=0&&g.dispatch(chosen))lastDeploy=g.time;
   }
   const structure=enemy&&['base','turret'].includes(enemy.type);
@@ -29,17 +35,20 @@ export function playMission(mission,{difficulty='regular',army=true,seed=91,maxT
   const distance=g.weapon.range*.8+(target.w||30)*.3;
   let desired=enemy?target.x-(target.x>=p.x?distance:-distance):destination;
   const cover=allies.filter(e=>e.lane===p.lane&&e.x>p.x-180&&e.x<target.x&&e.unitIndex>=5&&!e.air).sort((a,b)=>b.x-a.x)[0];
-  if(cover)desired=Math.min(desired,cover.x-65);
-  const supplies=g.pickups.filter(item=>Math.abs(item.y-(p.y-24))<75&&Math.abs(item.x-p.x)<430&&(item.type==='weapon'&&!g.loadout.includes(item.weapon)||item.type==='health'&&p.hp<p.maxHp*.7||item.type==='ammo'&&g.ammo[g.weapon.id]<g.weapon.ammo*.2)).sort((a,b)=>(a.type==='health'&&p.hp<p.maxHp*.5?-600:0)+Math.abs(a.x-p.x)-(b.type==='health'&&p.hp<p.maxHp*.5?-600:0)-Math.abs(b.x-p.x));
-  const supply=supplies[0],collecting=!!(supply&&(!cover||supply.x<cover.x+45));if(collecting)desired=supply.x;
-  if(currentBase&&!collecting)desired=Math.min(desired,currentBase.x-Math.max(280,g.weapon.range*.7));
+  // Keep outside the blast radius around armor, and only use that cover when
+  // the equipped weapon can still reach the target from behind it.
+  if(cover&&target.x-cover.x+180<g.weapon.range)desired=Math.min(desired,cover.x-180);
+  const supplies=g.pickups.filter(item=>item.lane===p.lane&&Math.abs(item.x-p.x)<430&&(item.type==='weapon'&&!g.loadout.includes(item.weapon)||item.type==='health'&&p.hp<p.maxHp*.7||item.type==='ammo'&&g.ammo[g.weapon.id]<g.weapon.ammo*.2)).sort((a,b)=>(a.type==='health'&&p.hp<p.maxHp*.5?-600:0)+Math.abs(a.x-p.x)-(b.type==='health'&&p.hp<p.maxHp*.5?-600:0)-Math.abs(b.x-p.x));
+  const supply=supplies[0],collecting=!!supply;if(collecting)desired=supply.x;
+  if(currentBase)desired=Math.min(desired,currentBase.x-(collecting?240:Math.max(280,g.weapon.range*.7)));
   // Move out of committed mortar markers; the cue is available to a human too.
-  const mortar=g.bullets.find(b=>b.team<0&&b.lane===p.lane&&b.impactX!=null&&Math.abs(b.impactX-p.x)<b.splash*.8);
-  if(mortar)desired=p.x+(p.x>=mortar.impactX?1:-1)*100;
+  const mortar=g.bullets.find(b=>b.team<0&&b.lane===p.lane&&b.impactX!=null&&Math.abs(b.impactX-p.x)<b.splash+25);
+  if(mortar)desired=p.x+(p.x>=mortar.impactX?1:-1)*(mortar.splash+75);
+  const rocket=g.bullets.find(b=>{if(b.team>=0||b.lane!==p.lane||!b.splash)return false;const t=(p.x-b.x)/b.vx;return t>0&&t<.65&&Math.abs(b.y+b.vy*t-(p.y-30))<b.splash+30;});
   let jump=false;if(p.grounded&&p.lane<desiredLane)jump=true;if(p.grounded&&p.lane>desiredLane)g.dropDown();
   // A second, separate W press upgrades a normal hop into a front change.
   if(!p.grounded&&p.lane<desiredLane&&!p.climbing&&p.airTime>=.12&&p.airTime<.16)jump=true;
-  const danger=g.bullets.some(b=>b.team<0&&b.lane===p.lane&&(p.x-b.x)*b.vx>0&&Math.abs(b.x-p.x)<145&&b.y>p.y-70&&b.y<p.y+5);
+  const danger=!!rocket||g.bullets.some(b=>b.team<0&&b.lane===p.lane&&(p.x-b.x)*b.vx>0&&Math.abs(b.x-p.x)<145&&b.y>p.y-70&&b.y<p.y+5);
   if(danger&&p.grounded&&g.time-lastJump>1){jump=true;lastJump=g.time;}
   const dx=target.x-p.x,aimY=target.y-target.h*.55-(g.weapon.gravity||0)*Math.pow(Math.abs(dx)/g.weapon.speed,2)*.5;
   // Select the least useful slot before walking over a replacement pickup.

@@ -1,6 +1,6 @@
 // Timing and silhouettes follow the observed Flash weapon families. These are
 // original Canvas effects, not frames copied from the reference recording.
-import {drawSprite} from './assets.js';
+import {art,drawSprite,rectFor} from './assets.js';
 const profiles={
  melee:{flash:.12,recovery:.24,kick:.28},drill:{flash:.08,recovery:.08,kick:.015},
  pistol:{flash:.045,recovery:.15,kick:.11,length:12,width:2},
@@ -44,7 +44,16 @@ export function drawImpact(c,hit){
 
 export function drawProjectile(c,b){
  const age=b.age||0,a=Math.atan2(b.vy,b.vx),friendly=b.team>0;c.save();c.translate(b.x,b.y);c.rotate(a);
- if(b.kind==='satchel'){
+ if(art['siege-effects']&&(['rocket','cannon','bomb'].includes(b.kind)||b.kind==='grenade'&&b.projectileSprite!=null)){
+  const index=b.projectileSprite??(b.kind==='cannon'?0:b.kind==='bomb'?3:b.weapon==='marrugo'?1:2);
+  const width=[32,29,43,53][index],r=rectFor('siege-effects',index),height=width*(r[3]-r[1])/(r[2]-r[0]);
+  if(b.kind==='rocket'){
+   const frame=4+Math.floor(age*26)%4,tail=width*(1.4+Math.sin(age*45)*.16),tr=rectFor('siege-effects',frame),th=tail*(tr[3]-tr[1])/(tr[2]-tr[0]);
+   drawSprite(c,'siege-effects',frame,-width-tail/2+2,th/2,tail,th);
+  }
+  // The painted nose ends exactly at the collision point.
+  drawSprite(c,'siege-effects',index,-width/2,height/2,width,height);
+ }else if(b.kind==='satchel'){
   c.rotate(age*3);drawSprite(c,'enemy-reinforcements',23,0,10,23,23);
  }else if(b.kind==='rocket'||b.kind==='bomb'||b.kind==='grenade'){
   const grenade=b.kind==='grenade',bomb=b.kind==='bomb',size=b.weapon==='maisto'?1.22:b.weapon==='marrugo'?.8:b.weapon==='dominator'?.88:1;
@@ -66,4 +75,9 @@ export function drawProjectile(c,b){
   const heavy=b.kind==='heavy-bullet'||b.kind==='hybrid',p=firingProfile({id:b.weapon,kind:b.kind}),length=b.kind==='sniper'?56:p.length||17,width=b.kind==='sniper'?1.3:p.width||(heavy?2.5:1.5);
   c.fillStyle=friendly?'#e8c35c':'#f6a158';c.beginPath();c.ellipse(-length*.4,0,length*.58,width,0,0,Math.PI*2);c.fill();c.fillStyle='#fff4c4';c.fillRect(-length*.65,-.55,length*.8,1.1);
  }c.restore();
+}
+
+export function drawPaintedBlast(c,p){
+ const progress=Math.max(0,Math.min(.999,1-p.life/p.max)),frame=8+Math.floor(progress*4),size=p.r*(1.1+progress*.9);
+ c.save();c.globalAlpha*=Math.min(1,(1-progress)*2.8);drawSprite(c,'siege-effects',frame,p.x,p.y+size/2,size,size);c.restore();
 }

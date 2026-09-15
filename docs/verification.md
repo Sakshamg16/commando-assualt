@@ -70,3 +70,31 @@ All cosmetic variation (spark counts, smoke, shell casings, pose/death variation
 
 
 The final economy adjustment removes the quarter-rate combat-income penalty from deployed units; owned troops now earn the same damage income as the commando, while passive fortification income remains reduced. This funds replacements when the larger specialist roster and existing armored formations destroy a deployed wave. A dedicated regression checks player/army reward parity and reduced passive fort rewards. Weapon rewards still require kill drops and collection; no guns or army waves are granted for free.
+
+## Contribution rewards and enemy siege response — 15 September 2026
+
+The current revision replaces the preceding damage-income economy. Only an enemy with positive, applied player damage can pay cash, score, kill credit or supplies when it dies, regardless of whether the last hit is from the player, a deployed unit, a fort or a hazard. Nonlethal damage, unassisted allied kills and waiting pay nothing. Applied damage is tracked through armor and shield reduction. Contributed armor kills provide food and ammunition; corpses and thrown equipment from unassisted kills remain visual debris rather than collectible rewards.
+
+All four tower tiers now cause front-local area damage. Per-hit damage increases through the tiers and headquarters, with the existing campaign multipliers. The final barbette launches six to eight rockets per salvo and the HQ launches eight to ten. Wind-up tracking, limited formation leading, cluster selection and per-port muzzle geometry allow fortifications to hit moving allied troops. A fired rocket never changes trajectory. Ground impacts and range expiration detonate explosive rounds instead of letting them pass harmlessly into terrain. Allied armor damage reductions remain in place.
+
+Ordinary waves add armor sections. Timed counterattacks add tanks, artillery, grenadiers, medics and, against large air formations, a fighter. They require an advancing allied force with sufficient strength, respect a local troop cap and cooldown, and cannot launch from a destroyed HQ. Existing formations retain their front ownership. Boss scheduling cycles the mission roster, is more frequent on Regular, and does not stop after the original roster is exhausted. Scheduled bosses are limited to one per front; the unique final Samurai objective can join an existing escort. Boss width and height are each exactly 1.5 times their former size.
+
+The built-in image generator produced one original 4×4 atlas containing four projectile bodies, four exhaust frames, four blast frames and four damage decals. The 1254×1254 RGBA result is preserved unchanged; per-cell bounds select its usable pixels. Existing painted vehicle barrels are masked and articulated at measured pivots. Offline inspection covers all tank rigs in both directions, missile silhouettes/exhaust, four tower health states, the boss B marker, dimming fort icons and an occupied-front battle. There was no browser gameplay QA or external audio comparison. The distinct boss arrival alarm is checked through the audio event path and honors mute.
+
+The regression suite now contains 63 checks, including reward attribution and non-awards, no passive growth, moving allied targets hit by every tower tier, group blast damage, ground detonation, front isolation, fixed missile trajectories, repeated boss scheduling and dimensions, bounded counters, barrel/muzzle agreement and boss audio routing. Static validation covers 12 JavaScript modules, 17 PNGs and 247 atlas cells.
+
+Campaign probes retain the original fixture seeds. The controller uses ordinary health, ammunition, funds and player inputs, follows pickups through jumps, avoids going inside an enemy HQ for loot, replaces depleted armies and keeps outside the blast radius around friendly armor when its weapon can still reach the target. Recruit retains a complete five-mission victory requirement with both player and army participation. Its health/damage/wave modifiers are more forgiving to accommodate the stronger area attacks. Regular and Veteran retain the full enemy response.
+
+The updated balance contract explicitly tests the requested behavior: a starting army left unattended must lose every Regular mission and earn zero cash, score or drops. It also records active Regular and solo outcomes. Earlier automatic Regular-victory, survival-time and army-dominance assertions are superseded: these were not reliable measures for a revision specifically requiring active contribution and area attacks that punish standing beside allied tanks. Active Regular completion is reported without claiming an automated policy represents an expert player. Full manual campaign balance remains a qualitative playtest question; no human playthrough is claimed.
+
+Final deterministic campaign results (all stated acceptance checks passed):
+
+| Mission | Active Recruit | Deployments | Player / army damage | Active Regular | Solo Regular | Unattended Regular |
+|---|---|---:|---|---|---|---|
+| 1 | victory 154.3s | 3 | 51% / 49% | defeat 180.2s | defeat 253.1s | defeat 211.7s; $0 earned |
+| 2 | victory 243.2s | 4 | 33% / 67% | defeat 164.2s | defeat 204.5s | defeat 220s; $0 earned |
+| 3 | victory 382.7s | 8 | 47% / 51% | defeat 123.2s | defeat 188.9s | defeat 200.9s; $0 earned |
+| 4 | victory 230.6s | 6 | 43% / 57% | defeat 118.8s | defeat 132.9s | defeat 194.6s; $0 earned |
+| 5 | victory 114.3s | 5 | 55% / 45% | defeat 101.3s | defeat 96.8s | defeat 195.2s; $0 earned |
+
+The active Regular controller did not clear any mission in these fixtures. These failures are retained in the report, not represented as verified Regular victories. Campaign victory routing is exercised by all five Recruit completions.

@@ -73,7 +73,7 @@ export const CAMPAIGN_THREAT=[
  {hp:1.3,damage:1.4,wave:.78,bossHP:1.8,bossDamage:1.92},
 ];
 export function fortificationStats(mission,tier,hq=false){
- const damage=[34,40,52,66][tier]*(1+mission*.19);
+ const damage=[40,50,64,84][tier]*(1+mission*.19);
  const hp=(6200+mission*1650)*[1,1.14,1.32,1.72][tier];
  return {damage:Math.round(hq?damage*1.42:damage),hp:Math.round(hq?(28500+mission*8800):hp)};
 }
@@ -85,7 +85,7 @@ export const MISSIONS=[
  mission(3,'Mission 4','Volcanic Siege',3,75000,['desert','mk150','pa4514','marrugo','dragon'],[0,1,3,4,5],'#e18f57','Take all three volcanic strongholds. Heavy armor, bombers, Crabocolypse and Hell Bearer defend this front.'),
  mission(4,'Final Battle','The Last Stronghold',1,75000,['desert','avenger','double','dominator','dragon'],[2,3,6],'#c3a5c1','One final headquarters beneath the frozen volcanoes. Destroy the Warlord Samurai and finish the assault.'),
 ];
-export const DIFFICULTY={recruit:{name:'Recruit',enemy:.72,income:1.35,damage:.7,hitGrace:.3,wave:1.2},regular:{name:'Regular',enemy:1,income:1,damage:1,hitGrace:.22,wave:1},veteran:{name:'Veteran',enemy:1.3,income:.9,damage:1.25,hitGrace:.16,wave:.84}};
+export const DIFFICULTY={recruit:{name:'Recruit',enemy:.55,income:1.35,damage:.35,hitGrace:.3,wave:1.5},regular:{name:'Regular',enemy:1,income:1,damage:1,hitGrace:.22,wave:1},veteran:{name:'Veteran',enemy:1.3,income:.9,damage:1.25,hitGrace:.16,wave:.84}};
 export const LANE_HEIGHT=440;
 export const DOUBLE_TAP_WINDOW=.28;
 export const GRAVITY=1650;
@@ -124,8 +124,8 @@ ENEMIES.forEach(e=>{if(e.enemyRow!==undefined){e.w=Math.round(e.w*1.18);e.h=Math
 // Emplacements are encountered in this order on each front. The quiet recovery
 // after each committed volley is the player's opening to advance.
 export const TOWER_ATTACKS=[
- {name:'Cannon barbette',pattern:'burst',range:610,rate:2.5,burstCount:3,burstGap:.2,windupTime:.7,attackKind:'cannon',splash:0},
- {name:'Suppressor barbette',pattern:'sweep',range:620,rate:2.9,burstCount:6,burstGap:.12,windupTime:.85,attackKind:'heavy-bullet',splash:0},
- {name:'Mortar barbette',pattern:'mortar',range:635,rate:3.3,burstCount:3,burstGap:.28,windupTime:1.1,attackKind:'grenade',splash:65},
- {name:'Siege barbette',pattern:'siege',range:650,rate:3.1,burstCount:4,burstGap:.21,windupTime:1,attackKind:'rocket',splash:46},
+ {name:'Cannon barbette',pattern:'burst',range:630,rate:2.5,burstCount:3,burstGap:.22,windupTime:.8,attackKind:'cannon',splash:72},
+ {name:'Suppressor barbette',pattern:'sweep',range:660,rate:2.9,burstCount:6,burstGap:.18,windupTime:.85,attackKind:'rocket',projectileSprite:1,splash:85},
+ {name:'Mortar barbette',pattern:'mortar',range:710,rate:3.4,burstCount:3,burstGap:.3,windupTime:1.1,attackKind:'grenade',splash:115},
+ {name:'Siege barbette',pattern:'siege',range:730,rate:3.3,burstCount:6,burstGap:.27,windupTime:1,attackKind:'rocket',projectileSprite:2,splash:125},
 ];

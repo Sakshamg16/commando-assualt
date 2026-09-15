@@ -88,3 +88,7 @@ The built-in image generator produced one 1536×1024 RGBA atlas with 18 body/arm
 
 
 Campaign verification exposed three interactions fixed alongside the requested work: explosion falloff now shares the new tower collider, Recruit/Veteran heavy-hit caps retain their selected damage multiplier, and deployed units earn full owned-unit combat income to fund replacements. Passive fort damage still earns one quarter of that income. Cosmetic randomness is isolated from combat so changing sparks or death variation does not reroll aim and rewards. These are authored balance/engine decisions, not new claims about the original Flash game.
+
+### Current authored siege and reward changes — 15 September 2026
+
+The latest user-directed revision supersedes the prior shared combat-income rule: player contribution is now required for any kill reward, and neither hits nor elapsed time pay money. New enemy counterattacks, blast radii, repeated boss timings and contribution rewards are authored gameplay decisions responding to the user's feedback, rather than claims about exact mechanics of the Flash release. Existing original vehicle art is articulated for aiming. A new generated siege-effects atlas supplies missile bodies, exhaust, explosions and damage decals; its prompt and observed grid are preserved in `art-prompts/siege-effects.txt` and `art-prompts/siege-effects-source.json`.

@@ -51,6 +51,11 @@ export class AudioEngine {
   else if(e.type==='jetBoost'){this.hiss(.38,.23,1450);this.tone(80,.28,'sawtooth',.06,t,this.fxBus,170);}
   else if(e.type==='deploy'){this.hiss(.1,.16,2000);this.tone(680,.07,'square',.2);this.tone(920,.13,'square',.2,t+.1);}
   else if(e.type==='warning'){for(let i=0;i<3;i++)this.tone(420,.19,'sawtooth',.17,t+i*.32,this.fxBus,670);}
+  else if(e.type==='bossArrival'){
+   // A distinct two-tone alarm cuts through battle noise, even off-screen.
+   for(let i=0;i<3;i++){this.tone(360,.24,'sawtooth',.23,t+i*.52,this.fxBus,720);this.tone(720,.23,'sawtooth',.18,t+i*.52+.25,this.fxBus,360);}
+   this.hiss(.8,.18,700,t);this.tone(56,1.5,'sine',.28,t,this.fxBus,30);
+  }
   else if(e.type==='pickup'){[660,880,1320].forEach((f,i)=>this.tone(f,.12,'triangle',.27,t+i*.06));}
   else if(e.type==='hurt'){this.hiss(.075,.24,550);this.tone(85,.08,'triangle',.2);}
   else if(e.type==='switch'){this.hiss(.03,.12,5800);}

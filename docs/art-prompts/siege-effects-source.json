@@ -1,0 +1,508 @@
+{
+  "png_path": "/private/tmp/commando-siege-art/siege-effects-atlas.png",
+  "prompt_path": "/private/tmp/commando-siege-art/siege-effects-atlas.prompt.txt",
+  "generator": "built-in image_gen; exactly one request",
+  "size": [
+    1254,
+    1254
+  ],
+  "mode": "RGBA",
+  "alpha_extrema": [
+    0,
+    255
+  ],
+  "transparent_fraction": 0.6534013008452696,
+  "partial_alpha_fraction": 0.3464810532929395,
+  "grid": {
+    "columns": 4,
+    "rows": 4,
+    "nominal_cell_width": 313.5,
+    "nominal_cell_height": 313.5,
+    "x_edges": [
+      0,
+      314,
+      627,
+      940,
+      1254
+    ],
+    "y_edges": [
+      0,
+      314,
+      627,
+      940,
+      1254
+    ]
+  },
+  "cells": [
+    {
+      "name": "he_shell",
+      "row": 0,
+      "column": 0,
+      "cell_xyxy": [
+        0,
+        0,
+        314,
+        314
+      ],
+      "alpha_bbox_local_xyxy": [
+        31,
+        11,
+        314,
+        314
+      ],
+      "alpha16_bbox_local_xyxy": [
+        40,
+        132,
+        298,
+        205
+      ],
+      "alpha16_bbox_global_xyxy": [
+        40,
+        132,
+        298,
+        205
+      ]
+    },
+    {
+      "name": "micro_missile",
+      "row": 0,
+      "column": 1,
+      "cell_xyxy": [
+        314,
+        0,
+        627,
+        314
+      ],
+      "alpha_bbox_local_xyxy": [
+        0,
+        31,
+        307,
+        314
+      ],
+      "alpha16_bbox_local_xyxy": [
+        49,
+        122,
+        282,
+        211
+      ],
+      "alpha16_bbox_global_xyxy": [
+        363,
+        122,
+        596,
+        211
+      ]
+    },
+    {
+      "name": "siege_rocket",
+      "row": 0,
+      "column": 2,
+      "cell_xyxy": [
+        627,
+        0,
+        940,
+        314
+      ],
+      "alpha_bbox_local_xyxy": [
+        11,
+        23,
+        313,
+        314
+      ],
+      "alpha16_bbox_local_xyxy": [
+        23,
+        99,
+        286,
+        231
+      ],
+      "alpha16_bbox_global_xyxy": [
+        650,
+        99,
+        913,
+        231
+      ]
+    },
+    {
+      "name": "hq_rocket",
+      "row": 0,
+      "column": 3,
+      "cell_xyxy": [
+        940,
+        0,
+        1254,
+        314
+      ],
+      "alpha_bbox_local_xyxy": [
+        0,
+        21,
+        298,
+        314
+      ],
+      "alpha16_bbox_local_xyxy": [
+        17,
+        92,
+        291,
+        238
+      ],
+      "alpha16_bbox_global_xyxy": [
+        957,
+        92,
+        1231,
+        238
+      ]
+    },
+    {
+      "name": "exhaust_0",
+      "row": 1,
+      "column": 0,
+      "cell_xyxy": [
+        0,
+        314,
+        314,
+        627
+      ],
+      "alpha_bbox_local_xyxy": [
+        9,
+        0,
+        314,
+        313
+      ],
+      "alpha16_bbox_local_xyxy": [
+        48,
+        110,
+        286,
+        193
+      ],
+      "alpha16_bbox_global_xyxy": [
+        48,
+        424,
+        286,
+        507
+      ]
+    },
+    {
+      "name": "exhaust_1",
+      "row": 1,
+      "column": 1,
+      "cell_xyxy": [
+        314,
+        314,
+        627,
+        627
+      ],
+      "alpha_bbox_local_xyxy": [
+        0,
+        0,
+        313,
+        309
+      ],
+      "alpha16_bbox_local_xyxy": [
+        31,
+        85,
+        285,
+        223
+      ],
+      "alpha16_bbox_global_xyxy": [
+        345,
+        399,
+        599,
+        537
+      ]
+    },
+    {
+      "name": "exhaust_2",
+      "row": 1,
+      "column": 2,
+      "cell_xyxy": [
+        627,
+        314,
+        940,
+        627
+      ],
+      "alpha_bbox_local_xyxy": [
+        0,
+        0,
+        313,
+        313
+      ],
+      "alpha16_bbox_local_xyxy": [
+        24,
+        73,
+        286,
+        233
+      ],
+      "alpha16_bbox_global_xyxy": [
+        651,
+        387,
+        913,
+        547
+      ]
+    },
+    {
+      "name": "exhaust_3",
+      "row": 1,
+      "column": 3,
+      "cell_xyxy": [
+        940,
+        314,
+        1254,
+        627
+      ],
+      "alpha_bbox_local_xyxy": [
+        1,
+        0,
+        296,
+        313
+      ],
+      "alpha16_bbox_local_xyxy": [
+        12,
+        78,
+        285,
+        232
+      ],
+      "alpha16_bbox_global_xyxy": [
+        952,
+        392,
+        1225,
+        546
+      ]
+    },
+    {
+      "name": "explosion_0",
+      "row": 2,
+      "column": 0,
+      "cell_xyxy": [
+        0,
+        627,
+        314,
+        940
+      ],
+      "alpha_bbox_local_xyxy": [
+        29,
+        0,
+        314,
+        299
+      ],
+      "alpha16_bbox_local_xyxy": [
+        59,
+        49,
+        271,
+        266
+      ],
+      "alpha16_bbox_global_xyxy": [
+        59,
+        676,
+        271,
+        893
+      ]
+    },
+    {
+      "name": "explosion_1",
+      "row": 2,
+      "column": 1,
+      "cell_xyxy": [
+        314,
+        627,
+        627,
+        940
+      ],
+      "alpha_bbox_local_xyxy": [
+        0,
+        1,
+        311,
+        293
+      ],
+      "alpha16_bbox_local_xyxy": [
+        35,
+        43,
+        289,
+        276
+      ],
+      "alpha16_bbox_global_xyxy": [
+        349,
+        670,
+        603,
+        903
+      ]
+    },
+    {
+      "name": "explosion_2",
+      "row": 2,
+      "column": 2,
+      "cell_xyxy": [
+        627,
+        627,
+        940,
+        940
+      ],
+      "alpha_bbox_local_xyxy": [
+        1,
+        17,
+        313,
+        313
+      ],
+      "alpha16_bbox_local_xyxy": [
+        10,
+        22,
+        298,
+        282
+      ],
+      "alpha16_bbox_global_xyxy": [
+        637,
+        649,
+        925,
+        909
+      ]
+    },
+    {
+      "name": "explosion_3",
+      "row": 2,
+      "column": 3,
+      "cell_xyxy": [
+        940,
+        627,
+        1254,
+        940
+      ],
+      "alpha_bbox_local_xyxy": [
+        0,
+        1,
+        288,
+        313
+      ],
+      "alpha16_bbox_local_xyxy": [
+        22,
+        38,
+        285,
+        280
+      ],
+      "alpha16_bbox_global_xyxy": [
+        962,
+        665,
+        1225,
+        907
+      ]
+    },
+    {
+      "name": "damage_0",
+      "row": 3,
+      "column": 0,
+      "cell_xyxy": [
+        0,
+        940,
+        314,
+        1254
+      ],
+      "alpha_bbox_local_xyxy": [
+        0,
+        25,
+        314,
+        314
+      ],
+      "alpha16_bbox_local_xyxy": [
+        80,
+        48,
+        264,
+        259
+      ],
+      "alpha16_bbox_global_xyxy": [
+        80,
+        988,
+        264,
+        1199
+      ]
+    },
+    {
+      "name": "damage_1",
+      "row": 3,
+      "column": 1,
+      "cell_xyxy": [
+        314,
+        940,
+        627,
+        1254
+      ],
+      "alpha_bbox_local_xyxy": [
+        0,
+        7,
+        313,
+        314
+      ],
+      "alpha16_bbox_local_xyxy": [
+        48,
+        27,
+        261,
+        277
+      ],
+      "alpha16_bbox_global_xyxy": [
+        362,
+        967,
+        575,
+        1217
+      ]
+    },
+    {
+      "name": "damage_2",
+      "row": 3,
+      "column": 2,
+      "cell_xyxy": [
+        627,
+        940,
+        940,
+        1254
+      ],
+      "alpha_bbox_local_xyxy": [
+        0,
+        0,
+        313,
+        314
+      ],
+      "alpha16_bbox_local_xyxy": [
+        45,
+        33,
+        260,
+        277
+      ],
+      "alpha16_bbox_global_xyxy": [
+        672,
+        973,
+        887,
+        1217
+      ]
+    },
+    {
+      "name": "damage_3",
+      "row": 3,
+      "column": 3,
+      "cell_xyxy": [
+        940,
+        940,
+        1254,
+        1254
+      ],
+      "alpha_bbox_local_xyxy": [
+        0,
+        0,
+        302,
+        314
+      ],
+      "alpha16_bbox_local_xyxy": [
+        34,
+        35,
+        278,
+        272
+      ],
+      "alpha16_bbox_global_xyxy": [
+        974,
+        975,
+        1218,
+        1212
+      ]
+    }
+  ],
+  "observations": [
+    "Generated image is 1254 x 1254 rather than the requested 1024 x 1024; no pixel resize or edits were performed.",
+    "Projectile noses point right; no attached projectile exhaust. Exhaust flame tips point right with smoke left.",
+    "Four rows and four columns visually verified. Bottom-row decals have irregular contours and transparent surroundings; there is no rectangular facade or solid slab.",
+    "Use alpha16 bounds for practical sprite extraction; alpha bounds include faint peripheral pixels. Coordinate upper/right bounds are exclusive."
+  ]
+}

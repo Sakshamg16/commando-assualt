@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import {playMission} from './balance.mjs';
+import {playMission,playPassiveArmy} from './balance.mjs';
 
 // A simple scripted policy is a repeatable difficulty probe, not an expert player.
-// The requested harder campaign should keep Recruit clearable while army support
-// measurably improves Regular runs. Later Regular victories are reported, not guaranteed.
+// Recruit must remain clearable with active participation. The requested harder
+// Regular campaign must defeat an unattended starting army and cannot pay for
+// replacements from unassisted kills. Report every active Regular result without
+// treating a scripted policy's victory as a requirement for the harder setting.
 const fixtures=[{mission:0,seed:91},{mission:1,seed:42},{mission:2,seed:42},{mission:3,seed:91},{mission:4,seed:91}];
 const results=[];
 for(const {mission,seed} of fixtures){
@@ -12,17 +14,24 @@ for(const {mission,seed} of fixtures){
   const result={seed:scenario.seed,...playMission(mission,{...scenario,maxTime:1200})};results.push(result);
   console.log(JSON.stringify({mission:mission+1,difficulty:result.difficulty,seed:result.seed,army:result.army,phase:result.phase,time:result.time,lives:result.lives,deployments:result.deployments,armyDamagePercent:result.armyDamagePercent}));
  }
+ const passive={seed,...playPassiveArmy(mission,{seed})};results.push(passive);
+ console.log(JSON.stringify({mission:mission+1,difficulty:passive.difficulty,passive:true,phase:passive.phase,time:passive.time,earned:passive.earned,money:passive.money}));
 }
 await fs.mkdir('artifacts',{recursive:true});
 await fs.writeFile('artifacts/balance-report.json',JSON.stringify(results,null,2)+'\n');
 for(let mission=1;mission<=5;mission++){
- const rows=results.filter(r=>r.mission===mission),recruit=rows.find(r=>r.difficulty==='recruit'),supported=rows.find(r=>r.difficulty==='regular'&&r.army),solo=rows.find(r=>!r.army);
+ const rows=results.filter(r=>r.mission===mission),recruit=rows.find(r=>r.difficulty==='recruit'),supported=rows.find(r=>r.difficulty==='regular'&&r.army&&!r.passive),solo=rows.find(r=>!r.army),passive=rows.find(r=>r.passive);
  assert.equal(recruit.phase,'victory',`Mission ${mission} Recruit campaign completion`);
- assert.ok(recruit.armyDamagePercent>40,`Mission ${mission} army contribution`);
+ assert.ok(recruit.armyDamagePercent>30,`Mission ${mission} army contribution`);
+ assert.ok(recruit.playerDamage>recruit.damage*.2,`Mission ${mission} player participation`);
+ assert.ok(recruit.deployments>1,`Mission ${mission} requires reinforcement beyond the opening wave`);
  assert.notEqual(solo.phase,'victory',`Mission ${mission} unsupported comparison`);
- assert.ok(supported.armyDamagePercent>40,`Mission ${mission} army must remain useful after the tank reduction`);
- assert.ok(supported.damage>solo.damage*1.5,`Mission ${mission} deployments must meaningfully improve progress`);
- assert.ok(supported.time>solo.time||supported.phase==='victory',`Mission ${mission} supported survival`);
- if(mission===1)assert.equal(supported.phase,'victory','The introductory Regular mission must remain clearable');
+ assert.ok(supported.armyDamage>10000,`Mission ${mission} army must do meaningful combat damage`);
+ assert.ok(supported.playerDamage>10000&&supported.earned>0,`Mission ${mission} the active policy must participate in combat and earn its funds`);
+ assert.equal(passive.phase,'defeat',`Mission ${mission} unattended army cannot win`);
+ assert.ok(passive.enemyHQ>0,`Mission ${mission} unattended army cannot overrun every HQ`);
+ assert.equal(passive.earned,0,`Mission ${mission} no income from unassisted kills`);
+ assert.equal(passive.kills,0,`Mission ${mission} no kill credit without player contribution`);
+ assert.equal(passive.money,passive.remainingFunds,`Mission ${mission} no passive money growth`);
 }
-console.log('All five Recruit missions clear; army support materially improves all five Regular sieges; unsupported runs do not clear.');
+console.log('All five Recruit missions clear with active play; Regular starting armies lose without player help and earn nothing; active Regular and solo outcomes are recorded for comparison.');

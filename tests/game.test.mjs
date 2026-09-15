@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game,segmentHit,hitBox} from '../dist/simulation.js';
-import {MISSIONS,UNITS,WEAPONS,WEAPON_MAP,VIEW,WORLD_WIDTH,ENEMIES,LANE_HEIGHT} from '../dist/data.js';
+import {MISSIONS,UNITS,WEAPONS,WEAPON_MAP,VIEW,WORLD_WIDTH,ENEMIES,LANE_HEIGHT,BOSSES,DIFFICULTY} from '../dist/data.js';
 import {deathFrame} from '../dist/death-animation.js';
 const step=(g,n,input={})=>{for(let i=0;i<n;i++)g.update(1/60,input);};
 test('all five missions create the correct fronts, funds, HQs, barbettes and weapons',()=>{for(const m of MISSIONS){const g=new Game().start(m.id);assert.equal(g.money,m.money);for(const team of [1,-1]){assert.equal(g.entities.filter(e=>e.type==='base'&&e.team===team).length,m.lanes);assert.equal(g.entities.filter(e=>e.type==='turret'&&e.team===team).length,m.lanes*4);}assert.deepEqual(g.loadout,['knife',...m.loadout.slice(0,2),null,null,null]);}});
@@ -131,7 +131,7 @@ test('crouching avoids a committed horizontal burst and towers respect the occup
 test('enemy formations share a wave across fronts instead of multiplying it by floor count',()=>{
  const g=new Game().start(2);g.entities=g.entities.filter(e=>e.type==='base'||e.type==='turret');g.enemyTimer=0;
  g.updateSpawns(1/60);const units=g.entities.filter(e=>e.type==='unit');
- assert.equal(units.length,6);assert.equal(new Set(units.map(e=>e.lane)).size,3);
+ assert.equal(units.filter(e=>e.unitIndex<5).length,6);assert.equal(units.filter(e=>e.unitIndex>=5).length,3);assert.equal(new Set(units.map(e=>e.lane)).size,3);
 });
 
 test('large deployed armies do not remove live headquarters during debris cleanup',()=>{
@@ -159,8 +159,8 @@ test('tower order escalates through four committed attack patterns with a recove
   for(const e of towers){e.x=600;e.y=g.ground(600);e.cooldown=0;g.player.x=300;g.player.y=g.ground(300);g.bullets=[];g.updateEntity(e,[g.player],1/60);assert.ok(e.attack);const aimX=e.attack.target.x;g.player.x=160;
    for(let f=0;f<180&&e.attack;f++)g.updateEntity(e,[g.player],1/60);
    assert.ok(e.cooldown>0,'a completed volley must leave recovery time');assert.ok(g.bullets.length>=3);assert.ok(g.bullets.every(b=>b.homing===false&&b.lane===0));
-   if(e.pattern==='mortar'){assert.ok(g.bullets.every(b=>b.gravity>0));assert.ok(g.bullets.some(b=>Math.abs(b.impactX-aimX)<34));}
-   if(e.pattern==='siege'){assert.equal(g.bullets[0].kind,'rocket');g.bullets=[];g.fireEntity(e,g.player,Math.PI,0);assert.equal(g.bullets[0].kind,'plasma');}
+   if(e.pattern==='mortar'){assert.ok(g.bullets.every(b=>b.gravity>0));assert.ok(g.bullets.some(b=>Math.abs(b.impactX-g.player.x)<34));}
+   if(e.pattern==='siege'){assert.equal(g.bullets[0].kind,'rocket');g.bullets=[];g.fireEntity(e,g.player,Math.PI,0);assert.equal(g.bullets[0].kind,'rocket');assert.ok(g.bullets[0].splash>=125);}
   }
  }
 });
@@ -418,7 +418,7 @@ test('heavy-hit caps retain the selected difficulty instead of making Recruit sh
   const g=new Game().start(4,difficulty);g.player.invulnerable=0;
   hits.push(g.hit(g.player,1000*g.difficulty.damage,{team:-1,shooter:'unit',kind:'rocket'}));
  }
- assert.ok(Math.abs(hits[0]/hits[1]-.7)<.001);assert.ok(Math.abs(hits[2]/hits[1]-1.25)<.001);
+ assert.ok(Math.abs(hits[0]/hits[1]-DIFFICULTY.recruit.damage)<.001);assert.ok(Math.abs(hits[2]/hits[1]-1.25)<.001);
 });
 
 test('a direct explosive hit at the wider tower edge applies full impact damage, even for small blasts',()=>{
@@ -437,10 +437,117 @@ test('spark, smoke and death variation cannot alter aim, loot or campaign outcom
  assert.deepEqual(games[0].entities.map(e=>[e.id,e.hp,e.x,e.y]),games[1].entities.map(e=>[e.id,e.hp,e.x,e.y]));
 });
 
-test('deployed troops earn full combat rewards to fund replacements while passive forts earn less',()=>{
- const earnings=[];for(const shooter of ['player','unit','turret']){
-  const g=new Game().start(),target=g.spawnUnit(7,-1,0,1200),before=g.money;
-  g.damage(target,200,1,shooter);earnings.push(g.money-before);
+test('rewards require actual player contribution and arrive only on the kill, regardless of finisher',()=>{
+ for(const type of ['unit','turret','base','boss'])for(const finisher of ['unit','turret','hazard','player'])for(const contributed of [false,true]){
+  const g=new Game().start(2);g.pickups=[];
+  const target=type==='unit'?g.spawnUnit(6,-1,0,1800):type==='boss'?g.spawnBoss(0):g.entities.find(e=>e.type===type&&e.team<0);
+  const money=g.money,score=g.score;
+  g.damage(target,0,1,'player');assert.equal(target.playerContribution,undefined);
+  if(contributed)g.damage(target,1,1,'player');
+  assert.equal(g.money,money,'nonlethal damage cannot create money');assert.equal(g.score,score);
+  g.damage(target,target.hp,finisher==='hazard'?0:1,finisher);
+  const eligible=contributed||finisher==='player';
+  assert.equal(g.stats.kills,eligible?1:0);assert.equal(g.rewardKills,eligible?1:0);
+  if(eligible){assert.ok(g.money>money);assert.ok(g.score>score);if(type!=='unit')assert.ok(g.pickups.some(p=>p.type==='weapon'));}
+  else{assert.equal(g.money,money);assert.equal(g.stats.earned,0);assert.equal(g.score,score);assert.deepEqual(g.pickups,[]);assert.equal(g.weaponDrops,0);assert.ok(g.texts.every(t=>!t.text.startsWith('+')));}
+  const paid=g.money;g.damage(target,99999,1,'player');assert.equal(g.money,paid,'one reward per death');
  }
- assert.equal(earnings[1],earnings[0]);assert.ok(earnings[2]<earnings[1]);
+});
+
+test('all towers track moving allied troops, hit groups with splash and spare other fronts',()=>{
+ for(const tier of [0,1,2,3,4]){
+  const g=new Game(13).start(2);g.player.x=100;g.random=()=>.5;
+  const fort=g.entities.find(e=>e.team<0&&(tier===4?e.type==='base':e.type==='turret'&&e.tier===tier));fort.x=1100;fort.y=g.ground(1100);fort.cooldown=0;
+  const a=g.spawnUnit(0,1,0,650),b=g.spawnUnit(0,1,0,692),other=g.spawnUnit(0,1,1,692);
+  for(const ally of [a,b,other])ally.hp=ally.maxHp=10000;
+  g.entities=[fort,a,b,other];let seen=[];
+  for(let f=0;f<600;f++){
+   if(f<100)for(const ally of [a,b]){ally.vx=67;ally.x+=67/60;ally.y=g.ground(ally.x,0);}else a.vx=b.vx=0;
+   g.updateEntity(fort,[a,b,other],1/60);seen.push(...g.bullets.filter(b=>b.age===0));g.updateBullets(1/60);
+  }
+  assert.ok(a.hp<10000&&b.hp<10000,`tier ${tier} must actually damage both allied troops`);assert.equal(other.hp,10000);
+  assert.ok(seen.every(b=>b.splash>0&&b.homing===false));assert.ok(seen.length>=3);
+  if(tier>=3)assert.ok(seen.filter(b=>b.kind==='rocket').length>=6,'repeated multi-rocket salvo');
+ }
+});
+
+test('a launched tower rocket keeps its trajectory after the target moves',()=>{
+ const g=new Game().start(2),fort=g.entities.find(e=>e.type==='turret'&&e.tier===3&&e.team<0);
+ const ally=g.spawnUnit(6,1,0,fort.x-450);fort.cooldown=0;g.entities=[fort,ally];
+ while(!g.bullets.length)g.updateEntity(fort,[ally],1/60);
+ const b=g.bullets[0],vx=b.vx,vy=b.vy;ally.y-=200;ally.x-=160;
+ g.updateBullets(1/60);assert.equal(b.vx,vx);assert.equal(b.vy,vy);assert.equal(b.homing,false);
+});
+
+test('enemy tanks carry area weapons that explode on ground impact and damage nearby allies',()=>{
+ for(const type of [5,6,7,8]){
+  const g=new Game().start(2);g.random=()=>.5;g.entities=[];
+  const tank=g.spawnUnit(type,-1,0,1000),a=g.spawnUnit(0,1,0,750),b=g.spawnUnit(0,1,0,705),other=g.spawnUnit(0,1,1,750);
+  const original=other.hp;g.fireEntity(tank,a,g.entityAim(tank,a));
+  assert.ok(g.bullets[0].splash>=90);assert.ok(['cannon','rocket'].includes(g.bullets[0].kind));
+  for(let f=0;f<120;f++)g.updateBullets(1/60);
+  assert.ok(a.hp<a.maxHp&&b.hp<b.maxHp);assert.equal(other.hp,original);
+  g.bullets=[];a.hp=b.hp=1000;g.addBullet({x:750,y:g.ground(750)-50,angle:Math.PI/2,speed:500,range:250,team:-1,lane:0,damage:100,splash:100,kind:'rocket',shooter:'unit'});
+  for(let f=0;f<45;f++)g.updateBullets(1/60);
+  assert.equal(g.bullets.length,0);assert.ok(a.hp<1000&&b.hp<1000,'ground burst hits neighboring troops');
+ }
+});
+
+test('bosses repeat after their roster, are 1.5 times larger and announce their occupied front',()=>{
+ const g=new Game().start(1);g.entities=g.entities.filter(e=>e.type==='base');g.enemyTimer=9999;g.events=[];
+ assert.ok(g.bossTimer<65);
+ for(let i=0;i<8;i++){
+  g.bossTimer=0;g.updateSpawns(.01);const boss=g.entities.find(e=>e.type==='boss'&&e.hp>0);assert.ok(boss);
+  assert.equal(boss.w,BOSSES[boss.bossIndex].w*1.5);assert.equal(boss.h,BOSSES[boss.bossIndex].h*1.5);
+  assert.ok(g.events.some(e=>e.type==='bossArrival'&&e.lane===boss.lane));assert.ok(g.bossTimer<=65);
+  boss.hp=0;
+ }
+ assert.equal(g.bossCount,8);const base=g.entities.find(e=>e.type==='base'&&e.team<0);base.hp=0;g.bossTimer=0;g.updateSpawns(.01);
+ assert.ok(g.entities.filter(e=>e.type==='boss'&&e.hp>0).every(e=>e.lane!==base.lane));
+ const solo=new Game().start();solo.enemyTimer=9999;solo.bossTimer=0;solo.updateSpawns(.01);solo.bossTimer=0;solo.updateSpawns(.01);assert.equal(solo.entities.filter(e=>e.type==='boss'&&e.hp>0).length,1);
+});
+
+test('large allied formations trigger bounded tank counterattacks only from living HQs',()=>{
+ const g=new Game().start(2);g.entities=g.entities.filter(e=>e.type==='base');const bases=g.entities.filter(e=>e.team<0);
+ for(let i=0;i<8;i++)g.spawnUnit(i<4?6:0,1,1,4450+i*35);g.counterTimers.fill(0);
+ const before=g.nextId;g.updateCounterattacks(.01,bases);const wave=g.entities.filter(e=>e.id>=before);
+ assert.ok(wave.some(e=>e.unitIndex===8));assert.ok(wave.some(e=>e.unitIndex===7));assert.ok(wave.some(e=>e.role==='grenadier'));
+ assert.ok(wave.every(e=>e.team<0&&e.lane===1));assert.equal(g.stats.counterattacks,1);
+ g.updateCounterattacks(.01,bases);assert.equal(g.stats.counterattacks,1);
+ bases.find(e=>e.lane===1).hp=0;g.counterTimers.fill(0);g.updateSpawns(.01);assert.equal(g.stats.counterattacks,1);
+});
+
+test('tank barrels and spawned rounds share their articulated muzzle in both directions',async()=>{
+ const {vehiclePose}=await import('../dist/vehicle-rig.js');
+ for(const team of [-1,1])for(const type of [5,6,7,8]){
+  const g=new Game().start(2),tank=g.spawnUnit(type,team,0,1400);g.random=()=>.5;
+  const target={x:tank.x+team*300,y:tank.y-70,h:88,w:43,lane:0,type:'player'};
+  g.fireEntity(tank,target,g.entityAim(tank,target));const b=g.bullets[0],p=vehiclePose(tank);
+  assert.ok(Math.hypot(b.x-p.muzzle.x,b.y-p.muzzle.y)<.01);assert.ok(Math.abs(Math.atan2(b.vy,b.vx)-p.angle)<.001);
+ }
+});
+
+test('counterattacks wait for an advancing advantage and stop when a front is lost',()=>{
+ const g=new Game().start(2);g.entities=g.entities.filter(e=>e.type==='base');const bases=g.entities.filter(e=>e.team<0);
+ for(let i=0;i<10;i++)g.spawnUnit(7,1,0,250+i*30);g.counterTimers.fill(0);
+ g.updateCounterattacks(.01,bases);assert.equal(g.stats.counterattacks,0,'marching from home must not trigger a counter');
+ for(const e of g.entities.filter(e=>e.type==='unit'))e.x+=4300;
+ for(let i=0;i<20;i++)g.spawnUnit(7,-1,0,4600+i*20);
+ g.updateCounterattacks(.01,bases);assert.equal(g.stats.counterattacks,0,'an already superior defense does not get extra counters');
+});
+
+test('the boss arrival alarm is distinct from ordinary warnings and respects mute',async()=>{
+ const {AudioEngine}=await import('../dist/audio.js');const audio=new AudioEngine(),tones=[];
+ audio.ctx={currentTime:10};audio.tone=(...args)=>tones.push(args);audio.hiss=()=>{};
+ audio.event({type:'bossArrival',lane:2});assert.equal(tones.length,7);assert.ok(tones.some(t=>t[1]===1.5));assert.ok(tones.some(t=>t[4]>11));
+ tones.length=0;audio.event({type:'warning'});assert.equal(tones.length,3);
+ tones.length=0;audio.muted=true;audio.event({type:'bossArrival'});assert.equal(tones.length,0);
+});
+
+test('waiting and unassisted battles cannot create spendable money or supply rewards',()=>{
+ const g=new Game().start(2);g.enemyTimer=g.bossTimer=9999;g.entities=g.entities.filter(e=>e.type==='base');g.pickups=[];
+ const funds=g.money,target=g.spawnUnit(6,-1,0,1600);g.damage(target,target.hp,1,'unit');
+ step(g,900);assert.equal(g.money,funds);assert.equal(g.stats.earned,0);assert.equal(g.score,0);assert.equal(g.pickups.length,0);
+ const assisted=g.spawnUnit(6,-1,0,1600);g.damage(assisted,1,1,'player');assert.equal(g.money,funds);g.damage(assisted,assisted.hp,1,'unit');
+ assert.ok(g.money>funds);assert.ok(g.pickups.some(p=>p.type==='health'));assert.ok(g.pickups.some(p=>p.type==='ammo'));
 });

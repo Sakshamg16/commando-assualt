@@ -3,7 +3,8 @@ import {WEAPON_MAP,UNITS,VIEW,WORLD_WIDTH,formatMoney} from './data.js';
 import {clamp,segmentHit,hitBox} from './simulation.js';
 import {drawInfantry,drawArticulatedDeath,drawHeldWeapon,muzzleFlash} from './actor-renderer.js';
 import {towerPose,fortificationPieces} from './fortification-rig.js';
-import {drawDischarge,drawProjectile,drawImpact} from './weapon-effects.js';
+import {vehiclePose,vehiclePieces} from './vehicle-rig.js';
+import {drawDischarge,drawProjectile,drawImpact,drawPaintedBlast} from './weapon-effects.js';
 import {weaponPanelHit,WEAPON_PANEL} from './combat-geometry.js';
 export class Renderer {
  constructor(ctx){this.ctx=ctx;this.shake=true;this.pointer={x:0,y:0};this.elapsed=0;this.mapIcons=new Map();this.weaponMenu=false;this.reducedMotion=false;}
@@ -21,7 +22,7 @@ export class Renderer {
   for(const b of g.bullets)this.bullet(b);
   for(const beam of g.discharges||[])drawDischarge(c,beam);
   for(const impact of g.impacts||[])drawImpact(c,impact);
-  for(const p of g.particles){c.save();c.globalAlpha=clamp(p.life/p.max,0,1);if(p.spriteName){c.save();c.translate(p.x,p.y);c.rotate(p.angle);drawSprite(c,p.spriteName,p.spriteIndex,0,0,p.w,p.h);c.restore();}else if(p.casing){c.save();c.translate(p.x,p.y);c.rotate(p.angle);c.fillStyle=p.color;c.fillRect(-p.r,-1.5,p.r*2,3);c.restore();}else if(p.blast){const r=p.r*(1.3-p.life/p.max*.5);const grad=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r);grad.addColorStop(0,'#fff9bf');grad.addColorStop(.3,p.color);grad.addColorStop(.65,'#ee5c18bb');grad.addColorStop(1,'#362f2600');c.fillStyle=grad;c.beginPath();c.arc(p.x,p.y,r,0,Math.PI*2);c.fill();}else{c.fillStyle=p.color;if(p.smoke){c.beginPath();c.arc(p.x,p.y,p.r*(2-p.life/p.max),0,Math.PI*2);c.fill();}else{c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.vy,p.vx));c.fillRect(-p.r,0,p.r*2,1.5);c.restore();}}c.restore();}
+  for(const p of g.particles){c.save();c.globalAlpha=clamp(p.life/p.max,0,1);if(p.spriteName){c.save();c.translate(p.x,p.y);c.rotate(p.angle);drawSprite(c,p.spriteName,p.spriteIndex,0,0,p.w,p.h);c.restore();}else if(p.casing){c.save();c.translate(p.x,p.y);c.rotate(p.angle);c.fillStyle=p.color;c.fillRect(-p.r,-1.5,p.r*2,3);c.restore();}else if(p.paintedBlast){drawPaintedBlast(c,p);}else if(p.blast){const r=p.r*(1.3-p.life/p.max*.5);const grad=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r);grad.addColorStop(0,'#fff9bf');grad.addColorStop(.3,p.color);grad.addColorStop(.65,'#ee5c18bb');grad.addColorStop(1,'#362f2600');c.fillStyle=grad;c.beginPath();c.arc(p.x,p.y,r,0,Math.PI*2);c.fill();}else{c.fillStyle=p.color;if(p.smoke){c.beginPath();c.arc(p.x,p.y,p.r*(2-p.life/p.max),0,Math.PI*2);c.fill();}else{c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.vy,p.vx));c.fillRect(-p.r,0,p.r*2,1.5);c.restore();}}c.restore();}
   for(const t of g.texts){c.save();c.globalAlpha=Math.min(1,t.life);c.strokeStyle='#172319';c.lineWidth=3;c.font='700 18px "Barlow Condensed",sans-serif';c.textAlign='center';c.strokeText(t.text,t.x,t.y);this.text(t.text,t.x,t.y,18,t.color,'center');c.restore();}
   this.hover(g);c.restore();this.atmosphere(g);this.lowHealth(g);this.hud(g);
   if(g.banner){const a=clamp(g.banner.t,0,1);c.save();c.globalAlpha=a;c.fillStyle='#152017bb';c.fillRect(182,175,660,92);c.fillStyle='#e1c268';c.fillRect(182,175,660,2);this.text(g.banner.text,512,216,31,'#f4d579','center',800);this.text(g.banner.detail,512,243,15,'#e5e5d1','center');c.restore();}
@@ -49,9 +50,13 @@ export class Renderer {
     const t=clamp(age/.7,0,1);c.globalAlpha=clamp(6-age,0,1);c.filter='grayscale(.8) brightness(.5)';
     drawSprite(c,'fortifications',p.index,e.x,e.y,p.w*(1+t*.12),p.h*(1-t*.66),p.face<0);
    }else{
+    const integrity=clamp(e.hp/e.maxHp,0,1);
+    c.save();c.filter=`brightness(${.58+.42*integrity}) saturate(${.5+.5*integrity})`;
     c.save();c.translate(e.x,e.y);c.scale(p.face,1);c.drawImage(base,-p.w/2,-p.h,p.w,p.h);c.restore();
     c.save();c.translate(p.origin.x,p.origin.y);c.scale(p.face,1);c.rotate(p.rotation);
     c.drawImage(gun,-p.rig.pivot[0]*p.sx,-p.rig.pivot[1]*p.sy,p.rig.size[0]*p.sx,p.rig.size[1]*p.sy);c.restore();
+    c.restore();
+    if(integrity<.94){const stage=Math.min(3,Math.floor((1-integrity)*4)),w=p.w*.62,h=p.h*.6;drawSprite(c,'siege-effects',12+stage,e.x+p.face*p.w*.04,e.y-p.h*.08,w,h,p.face<0,0,Math.min(1,(1-integrity)*4));}
     muzzleFlash(c,p.muzzle.x,p.muzzle.y,p.angle,e.lastShotKind||e.attackKind,e.flash,1.25);
    }
   }else if(e.sprite<0&&!e.melee){
@@ -66,10 +71,15 @@ export class Renderer {
   }else{
    const bob=e.vx?Math.sin(e.frame*2)*1.2:0;
    let height=e.h;if(dead){height*=1-clamp(age/.8,0,1)*.30;c.filter='grayscale(.8) brightness(.48)';c.globalAlpha=clamp(6-age,0,1);}
+   const rigged=!dead&&vehiclePose(e);
    c.save();c.translate(dead&&e.death?e.death.x:e.x,dead&&e.death?e.death.y:e.y+bob);if(dead&&e.death)c.rotate(e.death.angle);if(e.facing<0)c.scale(-1,1);
+   if(rigged){const {base}=vehiclePieces(e.sprite,cropSprite);c.drawImage(base,-e.w/2,-height,e.w,height);}
+   else{
    const im=cropSprite('vehicles',e.sprite);if(!dead&&e.recoil>0&&e.sprite>=2&&!e.air){const cut=im.height*.52;c.drawImage(im,0,cut,im.width,im.height-cut,-e.w/2,-height*.48,e.w,height*.48);c.drawImage(im,0,0,im.width,cut,-e.w/2-e.recoil*5,-height,e.w,height*.52);}
-   else c.drawImage(im,-e.w/2,-height,e.w,height);c.restore();
-   if(!dead){const m=g.muzzle(e);muzzleFlash(c,m.x,m.y,e.aim??(e.facing>0?0:Math.PI),e.attackKind||'cannon',e.flash);}
+   else c.drawImage(im,-e.w/2,-height,e.w,height);}
+   c.restore();
+   if(rigged){const p=rigged,{gun}=vehiclePieces(e.sprite,cropSprite);c.save();c.translate(p.origin.x,p.origin.y);c.scale(p.face,1);c.rotate(p.rotation);c.drawImage(gun,-p.rig.pivot[0]*p.sx,-p.rig.pivot[1]*p.sy,p.rig.size[0]*p.sx,p.rig.size[1]*p.sy);c.restore();}
+   if(!dead){const m=g.muzzle(e),a=e.aim??(e.facing>0?0:Math.PI);muzzleFlash(c,m.x,m.y,a,e.lastShotKind||e.attackKind||'cannon',e.flash,1.3);if(e.flash>0&&e.splash){c.save();c.translate(m.x,m.y);c.rotate(a);drawSprite(c,'siege-effects',8,12,21,42,42,false,0,Math.min(1,e.flash*10));c.restore();}}
    if(!dead&&e.air){c.save();c.globalAlpha=.35;c.fillStyle='#d5e2c3';if(e.sprite===8){c.fillRect(e.x-e.w*.42,e.y-e.h+8,e.w*.84,3);}else if(e.sprite===6||e.sprite===7){c.fillStyle='#ffa341';c.beginPath();c.ellipse(e.x-e.facing*e.w*.23,e.y+1,6,9+Math.sin(g.time*45)*3,0,0,Math.PI*2);c.fill();}c.restore();}
   }
   c.restore();
@@ -128,11 +138,13 @@ export class Renderer {
    for(const e of g.entities){if(e.lane!==lane)continue;const px=mx(e.x),py=groundY(e.x,lane),alive=e.hp>0,col=alive?e.team>0?'#93d66f':'#f07e69':'#52625a';
     if(e.type==='base'||e.type==='turret'){
      const base=e.type==='base',ih=g.mission.lanes>1?(base?20:16):(base?40:30),iw=base?ih*.78:ih*.68;
-     c.drawImage(this.mapIcon('fortifications',base?(e.team>0?4:5):(e.tier||0),col),px-iw/2,py-ih,iw,ih);
+     c.save();c.globalAlpha=alive?.22+.78*clamp(e.hp/e.maxHp,0,1):.2;c.drawImage(this.mapIcon('fortifications',base?(e.fortSprite??(e.team>0?4:5)):(e.tier||0),col),px-iw/2,py-ih,iw,ih);c.restore();
      if(alive&&e.hp<e.maxHp){c.fillStyle='#19231a';c.fillRect(px-iw/2,py+1,iw,2);c.fillStyle=col;c.fillRect(px-iw/2,py+1,iw*e.hp/e.maxHp,2);}
     }else if(alive){c.fillStyle=col;if(e.air){c.beginPath();c.moveTo(px-4,py-10);c.lineTo(px+4,py-10);c.lineTo(px,py-14);c.closePath();c.fill();}else if(e.sprite>=0){c.fillRect(px-3,py-4,6,3);c.fillRect(px-1,py-6,3,2);}else{c.fillRect(px-1,py-5,2,5);}}
    }
   }
+  // Draw bosses after all army icons so a crowded front cannot hide the marker.
+  for(const e of g.entities)if(e.type==='boss'&&e.hp>0){const px=mx(e.x),py=groundY(e.x,e.lane);c.fillStyle='#381c19';c.fillRect(px-7,py-18,14,18);c.strokeStyle='#ff9875';c.lineWidth=1.5;c.strokeRect(px-7,py-18,14,18);this.text('B',px,py-4,15,'#ffd3a7','center',800);}
   const p=g.player,px=mx(p.x),py=groundY(p.x,p.lane);c.strokeStyle='#fff0a1';c.lineWidth=1;c.strokeRect(px-4,py-12,8,13);this.text('P',px,py-15,11,'#fff5be','center');
   c.restore();
  }
