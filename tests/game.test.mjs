@@ -23,7 +23,7 @@ test('swept collision catches fast bullets without tunneling',()=>{assert.ok(seg
 test('all weapons have distinct usable data, consume ammo and damage a hostile target',()=>{assert.equal(WEAPONS.length,24);for(const w of WEAPONS){const g=new Game().start();g.entities=[];g.loadout=['knife',w.id];g.weaponSlot=1;g.ammo[w.id]=w.ammo;const target=g.spawnUnit(7,-1,0,g.player.x+(w.range&&w.range<150?48:180));target.speed=0;target.range=0;target.hp=target.maxHp=100000;g.player.aim=Math.atan2(target.y-43-(g.player.y-43),target.x-g.player.x);g.firePlayer();for(let i=0;i<90;i++)g.updateBullets(1/60);assert.ok(target.hp<100000,`${w.id} should deal damage`);if(Number.isFinite(w.ammo))assert.equal(g.ammo[w.id],w.ammo-1);}});
 test('friendly fire is ignored; hostile damage and respawn consume a life',()=>{const g=new Game().start();const p=g.player;p.invulnerable=0;const hp=p.hp;g.damage(p,40,1);assert.equal(p.hp,hp);g.damage(p,hp+1,-1);assert.equal(g.lives,2);assert.equal(p.alive,false);step(g,155);assert.equal(p.alive,true);assert.equal(p.hp,p.maxHp);});
 test('ammo and health supplies apply; special weapons replace a non-default slot',()=>{const g=new Game().start();g.player.hp=100;g.ammo[g.weapon.id]=0;g.pickups=[{x:g.player.x,y:g.player.y-24,type:'ammo',life:2}];g.updatePickups(1/60);assert.equal(g.ammo[g.weapon.id],g.weapon.ammo);g.pickups=[{x:g.player.x,y:g.player.y-24,type:'health',life:2}];g.updatePickups(1/60);assert.ok(g.player.hp>100);g.weaponSlot=0;g.pickups=[{x:g.player.x,y:g.player.y-24,type:'weapon',weapon:'terminator',life:2}];g.updatePickups(1/60);assert.equal(g.weapon.id,'terminator');assert.equal(g.loadout[0],'knife');assert.equal(g.ammo.terminator,750);});
-test('victory requires every enemy HQ; final battle also requires the Samurai',()=>{for(let i=0;i<5;i++){const g=new Game().start(i);const bases=g.entities.filter(e=>e.type==='base'&&e.team<0);for(const b of bases.slice(1))b.hp=0;step(g,1);assert.equal(g.phase,'playing');bases[0].hp=0;step(g,1);if(i===4){assert.equal(g.phase,'playing');assert.equal(g.samuraiSpawned,true);for(const e of g.entities)if(e.type==='boss')e.hp=0;step(g,1);}assert.equal(g.phase,'victory');}});
+test('victory requires every enemy HQ; the final Samurai respects the spawn timer even after its HQ falls',()=>{for(let i=0;i<5;i++){const g=new Game().start(i);const bases=g.entities.filter(e=>e.type==='base'&&e.team<0);for(const b of bases.slice(1))b.hp=0;step(g,1);assert.equal(g.phase,'playing');bases[0].hp=0;g.time=56;step(g,1);if(i===4){assert.equal(g.phase,'playing');assert.equal(g.samuraiSpawned,false);g.bossTimer=0;step(g,1);assert.equal(g.samuraiSpawned,true);assert.equal(g.phase,'playing');for(const e of g.entities)if(e.type==='boss')e.hp=0;step(g,1);}assert.equal(g.phase,'victory');}});
 test('pause freezes simulation and mission restart resets transient state',()=>{const g=new Game().start();step(g,10);const time=g.time;g.setPause();step(g,50,{right:true});assert.equal(g.time,time);g.start(3);assert.equal(g.mission.id,3);assert.equal(g.time,0);assert.equal(g.money,75000);assert.equal(g.lives,3);});
 
 test('C25 missiles steer toward elevated enemies and Dragon shells penetrate a formation',()=>{
@@ -495,16 +495,29 @@ test('enemy tanks carry area weapons that explode on ground impact and damage ne
 
 test('bosses repeat after their roster, are 1.5 times larger and announce their occupied front',()=>{
  const g=new Game().start(1);g.entities=g.entities.filter(e=>e.type==='base');g.enemyTimer=9999;g.events=[];
- assert.ok(g.bossTimer<65);
+ assert.equal(g.bossTimer,150);
  for(let i=0;i<8;i++){
   g.bossTimer=0;g.updateSpawns(.01);const boss=g.entities.find(e=>e.type==='boss'&&e.hp>0);assert.ok(boss);
   assert.equal(boss.w,BOSSES[boss.bossIndex].w*1.5);assert.equal(boss.h,BOSSES[boss.bossIndex].h*1.5);
-  assert.ok(g.events.some(e=>e.type==='bossArrival'&&e.lane===boss.lane));assert.ok(g.bossTimer<=65);
+  assert.ok(g.events.some(e=>e.type==='bossArrival'&&e.lane===boss.lane));assert.equal(g.bossTimer,150);
   boss.hp=0;
  }
  assert.equal(g.bossCount,8);const base=g.entities.find(e=>e.type==='base'&&e.team<0);base.hp=0;g.bossTimer=0;g.updateSpawns(.01);
  assert.ok(g.entities.filter(e=>e.type==='boss'&&e.hp>0).every(e=>e.lane!==base.lane));
  const solo=new Game().start();solo.enemyTimer=9999;solo.bossTimer=0;solo.updateSpawns(.01);solo.bossTimer=0;solo.updateSpawns(.01);assert.equal(solo.entities.filter(e=>e.type==='boss'&&e.hp>0).length,1);
+});
+
+test('every mission and difficulty waits 150 seconds for both the first and subsequent bosses',()=>{
+ for(const mission of MISSIONS)for(const difficulty of Object.keys(DIFFICULTY)){
+  const g=new Game().start(mission.id,difficulty);g.entities=g.entities.filter(e=>e.type==='base');g.enemyTimer=9999;
+  for(let i=0;i<3;i++){
+   g.updateSpawns(149.9);assert.equal(g.bossCount,i,'no early arrival');
+   g.updateSpawns(.11);assert.equal(g.bossCount,i+1,'one boss at the scheduled time');
+   const boss=g.entities.find(e=>e.type==='boss'&&e.hp>0);assert.ok(boss);
+   if(mission.id===4)assert.equal(boss.bossIndex===6,i===0,'Samurai occupies exactly one scheduled slot');
+   boss.hp=0;
+  }
+ }
 });
 
 test('large allied formations trigger bounded tank counterattacks only from living HQs',()=>{

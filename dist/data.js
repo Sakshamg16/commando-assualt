@@ -73,7 +73,7 @@ export const CAMPAIGN_THREAT=[
  {hp:1.3,damage:1.4,wave:.78,bossHP:1.8,bossDamage:1.92},
 ];
 export function fortificationStats(mission,tier,hq=false){
- const damage=[40,50,64,84][tier]*(1+mission*.19);
+ const damage=[40,50,64,84][tier]*(1+mission*.19)*.9;
  const hp=(6200+mission*1650)*[1,1.14,1.32,1.72][tier];
  return {damage:Math.round(hq?damage*1.42:damage),hp:Math.round(hq?(28500+mission*8800):hp)};
 }

@@ -22,7 +22,7 @@ export class Game {
  cosmeticRandom(){this.effectSeed=(Math.imul(1664525,this.effectSeed)+1013904223)>>>0;return this.effectSeed/4294967296;}
  ground(x,lane=0){const y=800-lane*LANE_HEIGHT;if(this.mission.id===0)return y-48*Math.sin(clamp((x-600)/(WORLD_WIDTH-1200),0,1)*Math.PI*2)-28*Math.sin(x/450);if(this.mission.id===4)return y-22*Math.sin(x/420);return y;}
  start(index=0,difficulty='regular',character=0){
-  this.mission=MISSIONS[clamp(index,0,4)];this.difficulty=DIFFICULTY[difficulty]||DIFFICULTY.regular;this.character=character;this.phase='playing';this.time=0;this.nextId=1;this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.events=[];this.money=this.mission.money;this.score=0;this.lives=3;this.selectedUnit=-1;this.deployCooldown=0;this.enemyTimer=3;this.bossTimer=(45-this.mission.id*2)*this.difficulty.wave;this.bossCursor=0;this.bossCount=0;this.wave=0;this.rewardKills=0;this.weaponDrops=0;this.samuraiSpawned=false;this.respawnTimer=0;this.screenShake=0;this.banner={text:'MISSION START',detail:this.mission.setting,t:3};this.stats={kills:0,deployments:0,unitsDeployed:0,earned:0,damage:0,playerDamage:0,armyDamage:0,defenseDamage:0,weaponsCollected:0};
+  this.mission=MISSIONS[clamp(index,0,4)];this.difficulty=DIFFICULTY[difficulty]||DIFFICULTY.regular;this.character=character;this.phase='playing';this.time=0;this.nextId=1;this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.events=[];this.money=this.mission.money;this.score=0;this.lives=3;this.selectedUnit=-1;this.deployCooldown=0;this.enemyTimer=3;this.bossTimer=this.bossInterval();this.bossCursor=0;this.bossCount=0;this.wave=0;this.rewardKills=0;this.weaponDrops=0;this.samuraiSpawned=false;this.respawnTimer=0;this.screenShake=0;this.banner={text:'MISSION START',detail:this.mission.setting,t:3};this.stats={kills:0,deployments:0,unitsDeployed:0,earned:0,damage:0,playerDamage:0,armyDamage:0,defenseDamage:0,weaponsCollected:0};
   this.loadout=['knife',...this.mission.loadout.slice(0,2),null,null,null];this.ammo=Object.fromEntries(this.loadout.filter(Boolean).map(id=>[id,WEAPON_MAP[id].ammo]));this.weaponSlot=2;
   this.threat=CAMPAIGN_THREAT[this.mission.id];this.discharges=[];this.impacts=[];this.delayed=[];this.healthBeat=0;this.effectSeed=this.seed^0x51f15e;this.counterTimers=Array(this.mission.lanes).fill(20);this.stats.counterattacks=0;
   this.player={id:0,team:1,type:'player',x:235,y:this.ground(235),vx:0,vy:0,w:43,h:88,hp:440+this.mission.id*80,maxHp:440+this.mission.id*80,facing:1,lane:0,grounded:true,drop:0,invulnerable:2,cooldown:0,frame:0,flash:0,recoil:0,hurt:0,crouch:false,alive:true};
@@ -89,7 +89,6 @@ export class Game {
   this.updateBullets(dt);this.updatePickups(dt);this.updateDeaths(dt);this.updateEffects(dt);
   if(this.phase!=='playing')return;
   const enemyBases=this.entities.filter(e=>e.type==='base'&&e.team<0&&e.hp>0);
-  if(this.mission.id===4&&!this.samuraiSpawned&&(this.time>55||enemyBases.some(e=>e.hp<e.maxHp*.7)||!enemyBases.length))this.spawnBoss(6);
   const finalAlive=this.entities.some(e=>e.type==='boss'&&e.name==='Warlord Samurai'&&e.hp>0);
   if(!enemyBases.length&&(this.mission.id!==4||(this.samuraiSpawned&&!finalAlive))){this.phase='victory';this.emit('victory');}
   if(!this.entities.some(e=>e.type==='base'&&e.team>0&&e.hp>0)){this.phase='defeat';this.reason='Your headquarters have fallen.';this.emit('defeat');}
@@ -310,16 +309,19 @@ export class Game {
    if(this.wave%8===0){this.banner={text:'ENEMY ARMY REINFORCED',detail:'ARMORED FORMATIONS INBOUND',t:2.5};this.emit('warning');}
   }
   this.updateCounterattacks(dt,bases);
-  if(this.bossTimer<=0&&bases.length){
+  const needsSamurai=this.mission.id===4&&!this.samuraiSpawned;
+  if(this.bossTimer<=0&&(bases.length||needsSamurai)){
    // Repeat the mission's roster, with at most one boss on any front. The final
    // Samurai remains a unique objective; other bosses keep reinforcing it.
    const open=bases.filter(b=>!this.entities.some(e=>e.type==='boss'&&e.hp>0&&e.lane===b.lane));
-   const roster=this.mission.bosses.filter(index=>index!==6||!this.samuraiSpawned);
-   if(open.length&&roster.length){const index=roster[this.bossCursor%roster.length],base=open[this.bossCursor%open.length];this.spawnBoss(index,base.lane);this.bossCursor++;this.bossTimer=this.bossInterval();}
+   const roster=this.mission.bosses.filter(index=>index!==6);
+   // The final objective uses the first scheduled slot, even if its HQ fell.
+   if(needsSamurai){this.spawnBoss(6);this.bossTimer=this.bossInterval();}
+   else if(open.length&&roster.length){const index=roster[this.bossCursor%roster.length],base=open[this.bossCursor%open.length];this.spawnBoss(index,base.lane);this.bossCursor++;this.bossTimer=this.bossInterval();}
    else this.bossTimer=6;
   }
  }
- bossInterval(){return Math.max(34,54-this.mission.id*4)*this.difficulty.wave;}
+ bossInterval(){return 150;}
  updateCounterattacks(dt,bases){
   for(const base of bases){
    this.counterTimers[base.lane]-=dt;

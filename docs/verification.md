@@ -98,3 +98,9 @@ Final deterministic campaign results (all stated acceptance checks passed):
 | 5 | victory 114.3s | 5 | 55% / 45% | defeat 101.3s | defeat 96.8s | defeat 195.2s; $0 earned |
 
 The active Regular controller did not clear any mission in these fixtures. These failures are retained in the report, not represented as verified Regular victories. Campaign victory routing is exercised by all five Recruit completions.
+
+## Boss cadence and tower damage adjustment
+
+Boss arrivals now wait 150 seconds from mission start and 150 seconds after each scheduled spawn, independently of mission and difficulty. The existing one-live-boss-per-front limit can defer an arrival further. The final Samurai occupies the first scheduled slot, replacing its former early time/HQ-damage trigger, and remains required even if its HQ has already fallen. Tower and HQ base damage is reduced by 10% before integer rounding; health, splash radius, salvo counts and progression are unchanged.
+
+All 64 gameplay tests and static validation pass. The cadence regression checks the first and subsequent arrivals across all 15 mission/difficulty combinations, including the unique Samurai slot; victory routing also covers an HQ destroyed before the final boss arrives. The balance campaign table above describes the prior revision and was not rerun for this focused adjustment.
