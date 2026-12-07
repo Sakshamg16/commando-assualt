@@ -3,7 +3,7 @@ const weapon = (id,name,kind,damage,rate,ammo,speed,spread=0,pellets=1,extra={})
 export const WEAPONS = [
  weapon('knife','Combat knife','melee',90,.3,Infinity,0,0,1,{range:78}),
  weapon('barreti','Barreti','pistol',30,.25,Infinity,850),
- weapon('sg200','SG-200','rifle',20,.09,250,980,.025),
+ weapon('sg200','SG-200','rifle',20,.09,250,980,.006,1,{sustainedSpread:.105}),
  weapon('poncho','Poncho-25','shotgun',35,.62,40,850,.24,6),
  weapon('nayberg','Nayberg NS30','rocket',195,.85,24,640,0,1,{splash:105}),
  weapon('alx','ALX-W30','electric',240,.48,50,1050,0,1,{pierce:2,discharge:true}),
@@ -16,7 +16,7 @@ export const WEAPONS = [
  weapon('moonshadow','DA Moonshadow','grenade',100,.46,60,640,.65,5,{splash:58,gravity:220}),
  weapon('dragon','Dragon Destructor','shell',780,.95,15,780,0,1,{splash:125,pierce:5}),
  weapon('desert','Desert Rat','pistol',72,.18,Infinity,1160),
- weapon('mk150','MK-150','rifle',54,.07,450,1200,.024),
+ weapon('mk150','MK-150','rifle',54,.07,450,1200,.005,1,{sustainedSpread:.085}),
  weapon('marrugo','C25 Marrugo','rocket',155,.55,60,530,.24,2,{splash:70,homing:true}),
  weapon('avenger','MCP-Avenger','rifle',54,.045,750,1250,.032),
  weapon('double','Double-barreled shotgun','shotgun',65,.54,80,910,.32,10),

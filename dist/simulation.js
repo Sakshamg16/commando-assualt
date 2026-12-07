@@ -33,7 +33,7 @@ export class Game {
  ground(x,lane=0){const y=800-lane*LANE_HEIGHT;if(this.mission.id===0)return y-48*Math.sin(clamp((x-600)/(WORLD_WIDTH-1200),0,1)*Math.PI*2)-28*Math.sin(x/450);if(this.mission.id===4)return y-22*Math.sin(x/420);return y;}
  start(index=0,difficulty='regular',character=0){
   this.mission=MISSIONS[clamp(index,0,4)];this.difficulty=DIFFICULTY[difficulty]||DIFFICULTY.regular;this.character=character;this.phase='playing';this.reason=null;this.time=0;this.nextId=1;this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.events=[];this.money=this.mission.money;this.score=0;this.lives=3;this.selectedUnit=-1;this.deployCooldown=0;this.enemyTimer=3;this.bossTimer=this.bossInterval();this.bossCursor=0;this.bossCount=0;this.wave=0;this.rewardKills=0;this.weaponDrops=0;this.samuraiSpawned=false;this.respawnTimer=0;this.screenShake=0;this.banner={text:'MISSION START',detail:this.mission.setting,t:3};this.stats={kills:0,deployments:0,unitsDeployed:0,earned:0,damage:0,playerDamage:0,armyDamage:0,defenseDamage:0,offFrontAlliedDamage:0,weaponsCollected:0};
-  this.loadout=['knife',...this.mission.loadout.slice(0,2),null,null,null];this.ammo=Object.fromEntries(this.loadout.filter(Boolean).map(id=>[id,WEAPON_MAP[id].ammo]));this.weaponSlot=2;
+  this.rifleBursts={};this.loadout=['knife',...this.mission.loadout.slice(0,2),null,null,null];this.ammo=Object.fromEntries(this.loadout.filter(Boolean).map(id=>[id,WEAPON_MAP[id].ammo]));this.weaponSlot=2;
   this.threat=CAMPAIGN_THREAT[this.mission.id];this.discharges=[];this.impacts=[];this.delayed=[];this.healthBeat=0;this.effectSeed=this.seed^0x51f15e;this.counterTimers=Array(this.mission.lanes).fill(20);this.stats.counterattacks=0;this.repairTimer=25;
   Object.assign(this.stats,{launcherJams:0,siegeVolleys:0,repairSorties:0,repairsCompleted:0});
   this.player={id:0,team:1,type:'player',x:235,y:this.ground(235),vx:0,vy:0,w:43,h:88,hp:440+this.mission.id*80,maxHp:440+this.mission.id*80,facing:1,lane:0,grounded:true,drop:0,invulnerable:2,cooldown:0,frame:0,flash:0,recoil:0,hurt:0,crouch:false,alive:true};
@@ -162,14 +162,20 @@ export class Game {
   }
   if(e.attack){
    if(tracking){
-    let live=candidates.find(t=>t.id===e.attack.targetId);
-    if(!live&&e.attack.shot===0){e.attack=null;e.cooldown=.3;return;}
-    if(e.attack.shot>0&&e.attack.target.type!=='player')live=target;
+    const mortar=e.pattern==='mortar';
+    let live=mortar?target:candidates.find(t=>t.id===e.attack.targetId);
+    if(!live&&e.attack.shot===0&&!e.attack.mortarLocked){e.attack=null;e.cooldown=.3;return;}
+    if(!mortar&&e.attack.shot>0&&e.attack.target.type!=='player')live=target;
     // Track a moving formation during preparation. The final 0.2s of a
     // wind-up commits the aim; launched projectiles never steer.
-    if(live&&(e.attack.shot===0&&e.attack.timer>.2||e.attack.shot>0&&live.type!=='player')){
+    if(live&&!e.attack.mortarLocked&&(e.attack.shot===0&&e.attack.timer>.2||e.attack.shot>0&&live.type!=='player')){
      e.attack.target=this.trackingTarget(e,live);e.attack.targetId=live.id;e.facing=live.x>=e.x?1:-1;
      e.attack.angle=this.entityAim(e,e.attack.target,e.attack.shot);
+    }
+    if(mortar && !e.attack.mortarLocked && e.attack.timer-dt<=.2){
+     e.attack.mortarLocked=true;
+     if(e.team<0 && this.player.alive && e.lane===this.player.lane &&
+        Math.abs(e.attack.target.x-this.player.x)<650)this.emit('mortarLock');
     }
     const desired=e.attack.angle,delta=Math.atan2(Math.sin(desired-(e.aim??desired)),Math.cos(desired-(e.aim??desired)));
     e.aim=(e.aim??desired)+clamp(delta,-dt*3.2,dt*3.2);
@@ -220,14 +226,17 @@ export class Game {
   return angle;
  }
  stationaryAim(e,target,shot=0){
-  if(e.pattern==='mortar')return this.mortarTrajectory(e,target,0).angle;
+  if(e.pattern==='mortar')return this.mortarTrajectory(e,target,shot).angle;
   let angle=e.aim??(e.facing>0?0:Math.PI);
   for(let i=0;i<8;i++){const m=towerPose(e,angle,shot).muzzle;angle=Math.atan2(this.aimHeight(target)-m.y,target.x-m.x);}
   return angle;
  }
- mortarTrajectory(e,target,shot){
+ mortarImpactX(e,target,shot){
   const offset=(shot-(e.burstCount-1)/2)*(e.pattern==='mortar'?65:45);
-  const tx=clamp(target.x+offset,e.x-e.range,e.x+e.range),ty=this.ground(tx,e.lane)-5,gravity=420;
+  return clamp(target.x+offset,e.x-e.range,e.x+e.range);
+ }
+ mortarTrajectory(e,target,shot){
+  const tx=this.mortarImpactX(e,target,shot),ty=this.ground(tx,e.lane)-5,gravity=420;
   let angle=e.aim??(e.facing>0?-.8:Math.PI+.8),m,vx,vy;
   for(let i=0;i<12;i++){
    m=e.type==='turret'?towerPose(e,angle,shot).muzzle:weaponPose(e,WEAPON_MAP[e.weapon]||WEAPON_MAP.moonshadow,angle).muzzle;
@@ -299,17 +308,18 @@ export class Game {
   if(input.aimX!==undefined){
    p.facing=input.aimX>=p.x?1:-1;
    p.aim=Math.atan2(input.aimY-(p.y-p.h*(p.crouch?.49:.70)),input.aimX-p.x);
-   // At a launcher, the mouse needs pixel-accurate aim from the painted gun.
-   // Correct shoulder/muzzle parallax without snapping the cursor to the cap.
-   for(const tower of this.entities){
-    if(!launcherOpen(tower)||Math.abs(input.aimX-tower.x)>tower.h)continue;
+   // Correct shoulder/muzzle parallax when aiming a burst rifle or lining up a launcher shot.
+   const sightRifle=this.weapon.sustainedSpread && Math.abs(input.aimX-p.x)>p.h;
+   const sightPort=!sightRifle && this.entities.some(tower=>{
+    if(!launcherOpen(tower)||Math.abs(input.aimX-tower.x)>tower.h)return false;
     const port=launcherPort(tower);
-    if(Math.hypot(input.aimX-port.x,input.aimY-port.y)>port.radius*3)continue;
+    return Math.hypot(input.aimX-port.x,input.aimY-port.y)<=port.radius*3;
+   });
+   if(sightRifle||sightPort){
     for(let i=0;i<3;i++){
      const m=weaponPose(p,this.weapon,p.aim).muzzle;
      p.aim=Math.atan2(input.aimY-m.y,input.aimX-m.x);
     }
-    break;
    }
   }else p.aim=p.facing>0?0:Math.PI;
   if(Math.abs(p.x-oldX)>.05)p.frame+=dt*12;else p.frame=0;
@@ -414,6 +424,18 @@ export class Game {
   this.weaponSlot=slot;this.ammo[id]=WEAPON_MAP[id].ammo;this.stats.weaponsCollected++;
   this.toast(WEAPON_MAP[id].name.toUpperCase());this.emit('switch');
  }
+ // Load is measured in rounds. A short pause cools a holstered rifle too.
+ rifleLoad(weapon){
+  const burst=this.rifleBursts[weapon.id];
+  if(!burst)return 0;
+  const recovery=Math.max(0,this.time-burst.lastShot-.12)*24;
+  return Math.max(0,burst.load-recovery);
+ }
+ playerSpread(weapon=this.weapon){
+  if(!weapon.sustainedSpread)return weapon.spread;
+  const bloom=clamp((this.rifleLoad(weapon)-2)/6,0,1);
+  return weapon.spread+(weapon.sustainedSpread-weapon.spread)*bloom;
+ }
  firePlayer(){
   const p=this.player,w=this.weapon;if(this.ammo[w.id]<=0){p.cooldown=.25;this.emit('empty');return;}
   p.cooldown=w.rate;if(Number.isFinite(this.ammo[w.id]))this.ammo[w.id]--;
@@ -425,7 +447,9 @@ export class Game {
    if(w.kind==='drill'&&!p.grounded&&(p.drillBoosts||0)<2){p.vy-=100;p.drillBoosts=(p.drillBoosts||0)+1;}this.emit(w.kind);return;
   }
   if(w.discharge){this.fireDischarge(x,y,p.aim,w);this.emit('shot',{kind:w.kind,player:true});return;}
-  for(let i=0;i<w.pellets;i++){const off=w.pellets>1?(i/(w.pellets-1)-.5)*w.spread:this.random()*w.spread-w.spread*.5;const a=p.aim+off;this.addBullet({x,y,angle:a,speed:w.speed,team:1,damage:w.damage,kind:w.kind,weapon:w.id,splash:w.splash||0,gravity:w.gravity||0,range:w.range,pierce:w.pierce||0,homing:w.homing||false,structure:w.structure,shooter:'player'});}
+  const spread=this.playerSpread(w);
+  if(w.sustainedSpread)this.rifleBursts[w.id]={lastShot:this.time,load:Math.min(8,this.rifleLoad(w)+1)};
+  for(let i=0;i<w.pellets;i++){const off=w.pellets>1?(i/(w.pellets-1)-.5)*spread:this.random()*spread-spread*.5;const a=p.aim+off;this.addBullet({x,y,angle:a,speed:w.speed,team:1,damage:w.damage,kind:w.kind,weapon:w.id,splash:w.splash||0,gravity:w.gravity||0,range:w.range,pierce:w.pierce||0,homing:w.homing||false,structure:w.structure,shooter:'player'});}
   if(w.kind==='hybrid'&&this.ammo[w.id]%9===0)this.addBullet({x,y,angle:p.aim,speed:640,team:1,damage:170,kind:'rocket',weapon:'terminator',splash:85,range:540,structure:1,shooter:'player'});
   this.emit('shot',{kind:w.kind,player:true});
  }
@@ -451,7 +475,7 @@ export class Game {
   let splash=e.splash||0;
   if(e.pattern==='mortar'||e.role==='grenadier'){
    const trajectory=this.mortarTrajectory(e,target,shot);e.aim=trajectory.angle;e.gunPort=shot;
-   this.addBullet({...trajectory,range:1100,lane:e.lane,team:e.team,damage:e.damage*(e.team<0?this.difficulty.damage:1),kind:'grenade',projectileSprite:isFort(e)?0:undefined,splash:e.splash||65,structure:1,shooter:e.type,homing:false});
+   this.addBullet({...trajectory,mortarLocked:e.pattern==='mortar',range:1100,lane:e.lane,team:e.team,damage:e.damage*(e.team<0?this.difficulty.damage:1),kind:'grenade',projectileSprite:isFort(e)?0:undefined,splash:e.splash||65,structure:1,shooter:e.type,homing:false});
    e.flash=.14;e.lastShotKind='grenade';this.emit('shot',{kind:'grenade',player:false});return;
   }
   if(e.pattern==='sweep'){a+=(shot-(e.burstCount-1)/2)*.032;speed=480;}

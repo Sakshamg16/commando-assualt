@@ -40,6 +40,14 @@ Military Complex sends a repair crew from a living enemy HQ to a damaged tower o
 
 An initial campaign run cleared missions 4 and 5 solo on Regular, including a final mission with zero jams. Unsupported player shots against an enemy HQ now deal 45% of normal structure damage (previously 65%). Same-front army support restores full damage. Veteran reinforcement and counterattack intervals use a multiplier of 1.16 (previously 1.24). The final 40-run suite passed. Supported runs cleared 10/10 on Recruit, 10/10 on Regular and 9/10 on Veteran, up from 6/10 on Veteran before this revision. All five Regular solo and all five unattended runs lost.
 
+### Rifle bursts and mortar locks
+
+The target-practice fixture fires 90 rounds at an eight-pixel mark 350 world units from the player. With seeds 42 and 91, three-round bursts hit all 90 times with both rifles. Holding the trigger hit 25 and 33 times with the SG-200 and 28 and 38 times with the MK-150. Firing in bursts took 14.7 seconds with the SG-200 and 13.7 with the MK-150, compared with 8.9 and 7.4 seconds for continuous fire.
+
+In a matched Regular encounter on Frozen Front, a tank took 95.2 damage from a mortar salvo when the player held position. Starting beside the same tank and running ahead drew the lock onto the commando, who escaped the blasts. The tank took 33.9 damage. The checks follow all three shells after launch, including a separate case where the target leaves contact after lock. The game renderer was checked at both stages of the warning and at both extremes of rifle spread. The audio test checks the two-tone cue and mute.
+
+All 40 campaign simulations passed their balance checks. With army support, the scripted player won 10/10 on Recruit, 10/10 on Regular and 5/10 on Veteran. All five Regular solo runs and all five unattended armies lost. In the one-minute siege encounter, precise aim still held the tower to six volleys versus eleven for body aim on both seeds.
+
 ## Earlier releases
 
 Verified 15 September 2026. Run `npm test`, `npm run check` and `npm run balance:check` from the project directory.
