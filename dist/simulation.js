@@ -1,7 +1,8 @@
 import {crewFlight,updateHelicopter,fireDoorGrenade} from './helicopter.js';
+import {updateReserves,rocketBrackets,bracketX,rearContact,spottedContact} from './front-defense.js';
 import {specialistFormation,updateSpecialist,updateDevices,shootableDevice,activeDevice,deviceImpact,interruptRider} from './specialists.js';
 import {samuraiPort,portContact,updateSamurai} from './samurai.js';
-import {WEAPON_MAP, UNITS, BOSSES, MISSIONS, DIFFICULTY, WORLD_WIDTH, FORT_LAYOUT, ENEMIES, LANE_HEIGHT, DOUBLE_TAP_WINDOW, GRAVITY, INVENTORY_SIZE, ENEMY_FORMATIONS, TOWER_ATTACKS, ALLIED_ARMOR_DAMAGE, CAMPAIGN_THREAT, fortificationStats} from './data.js';
+import {WEAPON_MAP, UNITS, BOSSES, MISSIONS, DIFFICULTY, WORLD_WIDTH, FORT_LAYOUT, ENEMIES, LANE_HEIGHT, DOUBLE_TAP_WINDOW, GRAVITY, INVENTORY_SIZE, ENEMY_FORMATIONS, TOWER_ATTACKS, ALLIED_ARMOR_DAMAGE, CAMPAIGN_THREAT, fortificationStats, healthPercent} from './data.js';
 import {weaponPose} from './combat-geometry.js';
 import {towerPose,fortificationWidth,launcherOpen,launcherPort} from './fortification-rig.js';
 import {vehiclePose} from './vehicle-rig.js';
@@ -38,10 +39,10 @@ export class Game {
  ground(x,lane=0){const y=800-lane*LANE_HEIGHT;if(this.mission.id===0)return y-48*Math.sin(clamp((x-600)/(WORLD_WIDTH-1200),0,1)*Math.PI*2)-28*Math.sin(x/450);if(this.mission.id===4)return y-22*Math.sin(x/420);return y;}
  start(index=0,difficulty='regular',character=0){
   this.mission=MISSIONS[clamp(index,0,4)];this.difficulty=DIFFICULTY[difficulty]||DIFFICULTY.regular;this.character=character;this.phase='playing';this.reason=null;this.time=0;this.nextId=1;this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.events=[];this.money=this.mission.money;this.score=0;this.lives=3;this.selectedUnit=-1;this.deployCooldown=0;this.enemyTimer=3;this.bossTimer=this.bossInterval();this.bossCursor=0;this.bossCount=0;this.wave=0;this.rewardKills=0;this.weaponDrops=0;this.samuraiSpawned=false;this.respawnTimer=0;this.screenShake=0;this.banner={text:'MISSION START',detail:this.mission.setting,t:3};this.stats={kills:0,deployments:0,unitsDeployed:0,earned:0,damage:0,playerDamage:0,armyDamage:0,defenseDamage:0,offFrontAlliedDamage:0,weaponsCollected:0};
-  this.devices=[];this.nextSpecialSignal=0;
+  this.devices=[];this.nextSpecialSignal=0;this.reserveTimer=0;
   this.rifleBursts={};this.loadout=['knife',...this.mission.loadout.slice(0,2),null,null,null];this.ammo=Object.fromEntries(this.loadout.filter(Boolean).map(id=>[id,WEAPON_MAP[id].ammo]));this.weaponSlot=2;
   this.threat=CAMPAIGN_THREAT[this.mission.id];this.discharges=[];this.impacts=[];this.delayed=[];this.healthBeat=0;this.effectSeed=this.seed^0x51f15e;this.counterTimers=Array(this.mission.lanes).fill(20);this.stats.counterattacks=0;this.repairTimer=25;
-  Object.assign(this.stats,{launcherJams:0,siegeVolleys:0,repairSorties:0,repairsCompleted:0});
+  Object.assign(this.stats,{launcherJams:0,siegeVolleys:0,repairSorties:0,repairsCompleted:0,reserveSections:0,bracketSalvos:0,spottedSalvos:0});
   this.player={id:0,team:1,type:'player',x:235,y:this.ground(235),vx:0,vy:0,w:43,h:88,hp:440+this.mission.id*80,maxHp:440+this.mission.id*80,facing:1,lane:0,grounded:true,drop:0,invulnerable:2,cooldown:0,frame:0,flash:0,recoil:0,hurt:0,crouch:false,alive:true};
   this.camera={x:0,y:this.player.y-450};
   for(let lane=0;lane<this.mission.lanes;lane++)for(const team of [1,-1]){
@@ -164,6 +165,10 @@ export class Game {
    const cluster=e.splash?candidates.filter(other=>other.type==='unit'&&Math.hypot(other.x-t.x,other.y-other.h*.5-t.y+t.h*.5)<e.splash).length:0;
    const score=d-Math.min(180,Math.max(0,cluster-1)*45);if(score<best){best=score;target=t;}
   }
+  if(e.pattern==='mortar'&&e.team<0&&this.mission.id===4&&this.difficulty!==DIFFICULTY.recruit)
+   target=rearContact(e,candidates)??target;
+  const sighting=!target&&(e.cooldown<=0||e.attack)?spottedContact(this,e,targets):null;
+  if(sighting)target=sighting.target;
   if(e.duel){updateSamurai(this,e,target,dt);return;}
   if(e.role==='medic'&&this.updateMedic(e,targets,dt))return;
   if(e.role==='sapper'&&this.updateSapper(e,target,dt))return;
@@ -172,7 +177,12 @@ export class Game {
    e.crouch=!!e.attack||!!target&&e.cooldown<=0;
   }
   if(e.attack){
-   if(tracking){
+   if(e.attack.marks){
+    const x=bracketX(e,e.attack.shot);
+    e.attack.angle=this.mortarTrajectory(e,null,e.attack.shot,x).angle;
+    const delta=e.attack.angle-e.aim;
+    e.aim+=clamp(Math.atan2(Math.sin(delta),Math.cos(delta)),-dt*3.2,dt*3.2);
+   }else if(tracking){
     const mortar=e.pattern==='mortar';
     let live=mortar?target:candidates.find(t=>t.id===e.attack.targetId);
     if(!live&&e.attack.shot===0&&!e.attack.mortarLocked){e.attack=null;e.cooldown=.3;return;}
@@ -181,6 +191,7 @@ export class Game {
     // wind-up commits the aim; launched projectiles never steer.
     if(live&&!e.attack.mortarLocked&&(e.attack.shot===0&&e.attack.timer>.2||e.attack.shot>0&&live.type!=='player')){
      e.attack.target=this.trackingTarget(e,live);e.attack.targetId=live.id;e.facing=live.x>=e.x?1:-1;
+     if(sighting)e.attack.target.spotterId=sighting.spotter.id;
      e.attack.angle=this.entityAim(e,e.attack.target,e.attack.shot);
     }
     if(mortar && !e.attack.mortarLocked && e.attack.timer-dt<=.2){
@@ -195,6 +206,8 @@ export class Game {
    if(e.attack.timer<=0){
     // Infantry volleys and player-targeted bursts keep their committed aim.
     if(e.attack.shot===0 && e.type==='turret' && e.pattern==='siege' && e.team<0)this.stats.siegeVolleys++;
+    if(e.attack.shot===0 && e.attack.marks)this.stats.bracketSalvos++;
+    if(e.attack.shot===0 && e.attack.target.spotterId)this.stats.spottedSalvos++;
     this.fireEntity(e,e.attack.target,e.attack.angle,e.attack.shot);
     e.attack.shot++;e.attack.remaining--;
     if(e.attack.remaining<=0){if(e.guardedVolley)e.guardedVolley=false;e.attack=null;e.cooldown=e.rate;e.attackCycle=(e.attackCycle||0)+1;}else e.attack.timer=e.burstGap||.13;
@@ -209,6 +222,8 @@ export class Game {
         (target===this.player || Math.abs(target.x-this.player.x)<(e.splash||0)))this.emit('missileWarning');
      const windup=e.windupTime||(e.type==='boss'?.65:.3);
      e.attack={angle,target:snapshot,targetId:target.id,remaining:e.burstCount||(e.type==='boss'?5:e.splash?1:3),shot:0,timer:windup,totalWindup:windup};
+     if(stationary)e.attack.marks=rocketBrackets(this,e,snapshot);
+     if(sighting)snapshot.spotterId=sighting.spotter.id;
      if(!tracking)e.aim=angle;
     }
    }
@@ -244,13 +259,15 @@ export class Game {
  }
  mortarImpactX(e,target,shot){
   const offset=(shot-(e.burstCount-1)/2)*(e.pattern==='mortar'?65:45);
+  if(target.spotterId||this.mission.id===4&&e.team<0&&e.pattern==='mortar'&&this.difficulty!==DIFFICULTY.recruit)
+   return clamp(target.x+offset,25,WORLD_WIDTH-25);
   return clamp(target.x+offset,e.x-e.range,e.x+e.range);
  }
- mortarTrajectory(e,target,shot){
-  const tx=this.mortarImpactX(e,target,shot),ty=this.ground(tx,e.lane)-5,gravity=420;
+ mortarTrajectory(e,target,shot,tx=this.mortarImpactX(e,target,shot)){
+  const ty=this.ground(tx,e.lane)-5,gravity=420;
   let angle=e.aim??(e.facing>0?-.8:Math.PI+.8),m,vx,vy;
   for(let i=0;i<12;i++){
-   m=e.type==='turret'?towerPose(e,angle,shot).muzzle:weaponPose(e,WEAPON_MAP[e.weapon]||WEAPON_MAP.moonshadow,angle).muzzle;
+   m=isFort(e)?towerPose(e,angle,shot).muzzle:weaponPose(e,WEAPON_MAP[e.weapon]||WEAPON_MAP.moonshadow,angle).muzzle;
    const flight=clamp(Math.abs(tx-m.x)/370,1.25,1.75);vx=(tx-m.x)/flight;vy=(ty-m.y-.5*gravity*flight*flight)/flight;angle=Math.atan2(vy,vx);
   }
   return {x:m.x,y:m.y,angle,speed:Math.hypot(vx,vy),gravity,impactX:tx,impactY:ty};
@@ -344,14 +361,27 @@ export class Game {
    const escalation=1+Math.min(.65,Math.floor(this.wave/8)*.12);
    // Enemy waves use the same cumulative tiers, shared across surviving fronts.
    const minimumTier=this.wave>=16?8:this.wave>=10?6:0;
-   const tier=Math.max(minimumTier,...formation);let ordinal=0;
+   // The last stronghold launches its available fighter screen when an allied
+   // air wing is already in the field. It still pays for one capped wave.
+   const fighterScreen=this.mission.id===4&&this.difficulty!==DIFFICULTY.recruit&&
+    this.entities.filter(e=>e.hp>0&&e.team>0&&e.type==='unit'&&e.air).length>=2;
+   // Scramble fighters from behind the outermost surviving fort. Bombers and
+   // ground troops still have to travel from the HQ to join their screen.
+   let runway=WORLD_WIDTH-225;
+   if(fighterScreen){
+    const forwardFort=Math.min(...this.entities.filter(e=>e.hp>0&&e.team<0&&isFort(e)).map(e=>e.x));
+    const vanguard=Math.max(this.player.alive?this.player.x:0,...this.entities.filter(e=>e.hp>0&&e.team>0&&e.type==='unit').map(e=>e.x));
+    runway=Math.min(WORLD_WIDTH-230,Math.max(forwardFort+180,vanguard+240));
+   }
+   const tier=Math.max(minimumTier,fighterScreen?(this.wave%2===0?9:10):0,...formation);let ordinal=0;
    for(let index=tier;index>=0;index--)for(let i=0;i<UNITS[index].count;i++){
     // Each HQ supplies its own front's share. Capturing one must not transfer
     // its entire reinforcement budget to the last surviving enemy HQ.
     const lane=(this.wave+ordinal++)%this.mission.lanes,base=bases.find(b=>b.lane===lane);
     if(!base)continue;
     if(this.entities.filter(e=>e.type==='unit'&&e.team<0&&e.lane===base.lane&&e.hp>0).length>=36)continue;
-    const e=this.spawnUnit(index,-1,base.lane,WORLD_WIDTH-225+i*36+(index%3)*18);e.hp*=escalation;e.maxHp=e.hp;
+    const origin=index===9?runway:WORLD_WIDTH-225;
+    const e=this.spawnUnit(index,-1,base.lane,origin+i*36+(index%3)*18);e.hp*=escalation;e.maxHp=e.hp;
    }
    if(this.wave%2===1){const base=bases[this.wave%bases.length],roster=this.mission.id===0?[12,8,14,9,10,11]:[12,14,13,8,9,10,11];this.spawnEnemyVariant(roster[(Math.floor(this.wave/2)+this.mission.id)%roster.length],base.lane,WORLD_WIDTH-360);if(this.mission.id>0)this.spawnEnemyVariant((this.wave+base.lane)%8,base.lane,WORLD_WIDTH-330);}
    // A dedicated armor section reinforces each surviving HQ, even during
@@ -368,6 +398,7 @@ export class Game {
    if(this.wave%8===0){this.banner={text:'ENEMY ARMY REINFORCED',detail:'ARMORED FORMATIONS INBOUND',t:2.5};this.emit('warning');}
   }
   if(this.mission.id===2)dispatchRepairTruck(this,dt,bases);
+  updateReserves(this,dt,bases);
   this.updateCounterattacks(dt,bases);
   const needsSamurai=this.mission.id===4&&!this.samuraiSpawned;
   if(this.bossTimer<=0&&(bases.length||needsSamurai)){
@@ -392,13 +423,31 @@ export class Game {
    const attackingHealth=allies.reduce((n,e)=>n+e.hp,0),defendingHealth=enemies.filter(e=>e.x<line+300).reduce((n,e)=>n+e.hp,0);
    // Counter a successful push, rather than piling extra armor onto a front
    // where the enemy already has the advantage or allies are still marching.
+   // If no field army has reached the final defenses, an isolated commando
+   // can draw a single interception team. An advancing army occupies it.
+   const p=this.player;
+   if(this.mission.id===4&&this.difficulty!==DIFFICULTY.recruit&&
+      p.alive&&p.lane===base.lane&&p.x>line-520&&p.x<base.x-165&&
+      allies.length===0&&enemies.length<=30&&
+      !enemies.some(e=>e.intercept)){
+    const x=Math.min(base.x,Math.max(line+130,p.x+250));
+    this.spawnEnemyVariant(12,base.lane,x+28).intercept=true;
+    this.spawnEnemyVariant(13,base.lane,x).intercept=true;
+    this.spawnUnit(4,-1,base.lane,x+45).intercept=true;
+    this.counterTimers[base.lane]=24*this.difficulty.wave;this.stats.counterattacks++;continue;
+   }
    if(allies.length<8&&armor.length<3||enemies.length>30||attackingHealth<defendingHealth*.8)continue;
+   const forward=this.difficulty!==DIFFICULTY.recruit&&this.mission.id>=1;
+   const leadingAttacker=forward?Math.max(...allies.map(e=>e.x),this.player.alive&&this.player.lane===base.lane?this.player.x:0):0;
+   if(forward&&leadingAttacker>base.x-140)continue;
+   const depot=forward?Math.min(base.x,Math.max(line+285,leadingAttacker+140)):WORLD_WIDTH-340;
+   const start=offset=>Math.min(WORLD_WIDTH-32,depot+offset);
    this.counterTimers[base.lane]=(38-this.mission.id*3)*this.difficulty.wave;
-   this.spawnUnit(this.mission.id>1?7:6,-1,base.lane,WORLD_WIDTH-220);
-   this.spawnUnit(armor.length>=3?8:6,-1,base.lane,WORLD_WIDTH-125);
-   this.spawnEnemyVariant(9,base.lane,WORLD_WIDTH-300);
-   this.spawnEnemyVariant(10,base.lane,WORLD_WIDTH-340);
-   if(allies.filter(e=>e.air).length>=2)this.spawnUnit(9,-1,base.lane,WORLD_WIDTH-280);
+   this.spawnUnit(this.mission.id>1?7:6,-1,base.lane,start(120));
+   this.spawnUnit(armor.length>=3?8:6,-1,base.lane,start(215));
+   this.spawnEnemyVariant(9,base.lane,start(40));
+   this.spawnEnemyVariant(10,base.lane,depot);
+   if(allies.filter(e=>e.air).length>=2)this.spawnUnit(9,-1,base.lane,start(60));
    this.stats.counterattacks++;
   }
  }
@@ -502,8 +551,18 @@ export class Game {
   let splash=e.splash||0;
   if(e.pattern==='mortar'||e.role==='grenadier'){
    const trajectory=this.mortarTrajectory(e,target,shot);e.aim=trajectory.angle;e.gunPort=shot;
-   this.addBullet({...trajectory,mortarLocked:e.pattern==='mortar',range:1100,lane:e.lane,team:e.team,damage:e.damage*(e.team<0?this.difficulty.damage:1),kind:'grenade',projectileSprite:isFort(e)?0:undefined,splash:e.splash||65,structure:1,shooter:e.type,homing:false});
+   const range=target.spotterId?Math.abs(trajectory.impactX-trajectory.x)+550:1100;
+   this.addBullet({...trajectory,mortarLocked:e.pattern==='mortar',range,lane:e.lane,team:e.team,damage:e.damage*(e.team<0?this.difficulty.damage:1),kind:'grenade',projectileSprite:isFort(e)?0:undefined,splash:e.splash||65,structure:1,shooter:e.type,homing:false});
    e.flash=.14;e.lastShotKind='grenade';this.emit('shot',{kind:'grenade',player:false});return;
+  }
+  const bracket=e.attack?.marks;
+  if(bracket){
+   const trajectory=this.mortarTrajectory(e,null,shot,bracketX(e,shot));
+   e.gunPort=shot;e.aim=trajectory.angle;e.flash=.14;e.lastShotKind='rocket';
+   this.addBullet({...trajectory,range:e.range+400,lane:e.lane,team:e.team,damage:e.damage*this.difficulty.damage,
+    kind:'rocket',projectileSprite:e.projectileSprite,splash,structure:1,shooter:e.type,homing:false,mortarLocked:true});
+   if(Math.abs(e.x-this.player.x)<700)this.emit('shot',{kind:'rocket',player:false});
+   return;
   }
   if(e.pattern==='sweep'){a+=(shot-(e.burstCount-1)/2)*.032;speed=480;}
   if(e.pattern==='siege'){
@@ -644,9 +703,9 @@ export class Game {
    if(e.role==='sapper')this.debris(e.x,e.y-e.h*.5,e.lane,'enemy-reinforcements',22,27,23,e.death.dir*70);
    if(e.type==='player'){this.emit('death');e.alive=false;this.lives--;this.respawnTimer=2.5;return dealt;}
    this.screenShake=Math.max(this.screenShake,e.type==='base'||e.type==='boss'?8:2);
-   if(e.team<0&&e.playerContribution>0){this.stats.kills++;const bounty=(e.type==='boss'?12000:e.type==='base'?8500:e.type==='turret'?1800:Math.round(e.maxHp*.35))+Math.round(e.maxHp*.5*this.difficulty.income);this.money+=bounty;this.score+=bounty;this.stats.earned+=bounty;this.toast('+'+bounty,e.x,e.y-e.h);if(this.random()<.36||e.type==='turret')this.pickups.push({x:e.x-24,y:this.ground(e.x,e.lane)-19,lane:e.lane,type:this.random()<.4?'health':'ammo',variant:Math.floor(this.cosmeticRandom()*4),life:65});
+   if(e.team<0&&e.playerContribution>0){this.stats.kills++;const bounty=(e.type==='boss'?12000:e.type==='base'?8500:e.type==='turret'?1800:Math.round(e.maxHp*.35))+Math.round(e.maxHp*.5*this.difficulty.income);this.money+=bounty;this.score+=bounty;this.stats.earned+=bounty;this.toast('+'+bounty,e.x,e.y-e.h);if(this.random()<.36||e.type==='turret')this.pickups.push({x:e.x-24,y:this.ground(e.x,e.lane)-19,lane:e.lane,type:this.random()<.4?'health':'ammo',fieldRation:e.type==='unit',variant:Math.floor(this.cosmeticRandom()*4),life:65});
     this.rewardKills++;
-    if(['turret','base','boss'].includes(e.type)||e.type==='unit'&&e.unitIndex>=5){this.pickups.push({x:e.x-46,y:this.ground(e.x,e.lane)-19,lane:e.lane,type:'health',variant:e.type==='turret'?1:3,life:90},{x:e.x+38,y:this.ground(e.x,e.lane)-19,lane:e.lane,type:'ammo',variant:5,life:90});}
+    if(['turret','base','boss'].includes(e.type)||e.type==='unit'&&e.unitIndex>=5){this.pickups.push({x:e.x-46,y:this.ground(e.x,e.lane)-19,lane:e.lane,type:'health',fieldRation:e.type==='unit',variant:e.type==='turret'?1:3,life:90},{x:e.x+38,y:this.ground(e.x,e.lane)-19,lane:e.lane,type:'ammo',variant:5,life:90});}
     if(e.type==='boss')this.dropWeaponReward(e,true);
     else if(e.type==='turret'||e.type==='base'||this.rewardKills%4===0||e.unitIndex>=5&&this.random()<.45)this.dropWeaponReward(e);
    }
@@ -660,7 +719,7 @@ export class Game {
  }
  spark(x,y,color,count){for(let i=0;i<count;i++){const life=.2+this.cosmeticRandom()*.5;this.particles.push({x,y,vx:(this.cosmeticRandom()-.5)*180,vy:-this.cosmeticRandom()*140,life,max:life,r:2+this.cosmeticRandom()*4,color});}}
  updatePickups(dt){for(const item of this.pickups){item.life-=dt;item.delay=Math.max(0,(item.delay||0)-dt);if(!this.player.alive||item.life<=0||item.delay>0)continue;const p=this.player;if(item.lane!=null&&item.lane!==p.lane||Math.hypot(p.x-item.x,p.y-24-item.y)>57)continue;
-   if(item.type==='health'){p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.4);this.toast('HEALTH +40%',p.x,p.y-75,'#afea9b');}
+   if(item.type==='health'){const percent=healthPercent(this,item);p.hp=Math.min(p.maxHp,p.hp+p.maxHp*percent/100);this.toast('HEALTH +'+percent+'%',p.x,p.y-75,'#afea9b');}
    else if(item.type==='ammo'){let id=this.weapon.id;if(!Number.isFinite(WEAPON_MAP[id].ammo)||this.ammo[id]>=WEAPON_MAP[id].ammo)id=this.loadout.filter(Boolean).find(w=>Number.isFinite(WEAPON_MAP[w].ammo)&&this.ammo[w]<WEAPON_MAP[w].ammo)||this.weapon.id;this.ammo[id]=WEAPON_MAP[id].ammo;this.toast('AMMO REPLENISHED');}
    else if(this.loadout.includes(item.weapon)){
     this.ammo[item.weapon]=WEAPON_MAP[item.weapon].ammo;

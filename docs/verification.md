@@ -62,6 +62,24 @@ The 60 Hz encounter tests check both launcher positions, alternating fire, arcin
 
 A local browser encounter recorded four launches in 153 frames. An advancing allied tank fell from 3,053 to 2,925 HP. The browser rendered the open cabin and its crew without console errors. The 40 campaign simulations also met the existing participation and difficulty checks across all five missions.
 
+### Regular campaign difficulty
+
+Each row compares the same army-supported commando on seeds 42, 91, 19 and 2026. The health columns count cumulative health-bar losses across the whole mission, including health later recovered from food or respawns. The last column uses the same controller with projectile-dodging jumps and movement out of blast markers disabled. It still fires, deploys, collects supplies and changes fronts.
+
+| Front | Health bars lost before | Health bars lost after | Clears with dodging | Clears without dodging |
+| --- | ---: | ---: | ---: | ---: |
+| Grassland | 4.44 | 4.17 | 4/4 | 4/4 |
+| Frozen | 4.02 | 4.99 | 4/4 | 4/4 |
+| Military Complex | 4.87 | 5.34 | 3/4 | 2/4 |
+| Volcanic Siege | 4.25 | 7.44 | 4/4 | 1/4 |
+| Last Stronghold | 4.47 | 7.81 | 4/4 | 3/4 |
+
+The baseline controller lost a life in four of its 20 runs. After tuning, it lost a life in 15 of 20. Across the last two missions the controller cleared eight runs with evasive movement and four without it. Mission 4 is a longer three-front siege. Mission 5 concentrates the fighting on one front. Four seeds per stage give a repeatable comparison, with human clear rates still unmeasured.
+
+On Regular and Veteran, eligible forts can release one local reserve section behind their front line. The sections progress from a shield and outrider to mixed armor, infantry and specialists. Later sections can exchange an escort for air cover. From Mission 3, siege launchers alternate their direct volley with two marked rocket barrages. Mission 4 suppressors also use the pattern. Rockets arc over the gap, with the solid mark firing first. On the final front a surviving forward tower can spot for the mortar, fighters respond to allied air deployments, and an isolated commando can draw an interception team. Field rations restore 38%, 34%, 30%, 26% and 22% health by mission. Food from a fort or boss restores 40%.
+
+Run `node scripts/regular-balance.mjs` for the 40 paired runs, or append a mission number to compare one stage. The existing `npm run balance:check` also exercises Recruit, Veteran, solo play and an unattended army. [Encounter regression tests](../tests/front-defense.test.mjs)
+
 ## Earlier releases
 
 Verified 15 September 2026. Run `npm test`, `npm run check` and `npm run balance:check` from the project directory.

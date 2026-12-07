@@ -531,11 +531,14 @@ test('all towers track moving allied troops, hit groups with splash and spare ot
 });
 
 test('a launched tower rocket keeps its trajectory after the target moves',()=>{
- const g=new Game().start(2),fort=g.entities.find(e=>e.type==='turret'&&e.tier===3&&e.team<0);
- const ally=g.spawnUnit(6,1,0,fort.x-450);fort.cooldown=0;g.entities=[fort,ally];
- while(!g.bullets.length)g.updateEntity(fort,[ally],1/60);
- const b=g.bullets[0],vx=b.vx,vy=b.vy;ally.y-=200;ally.x-=160;
- g.updateBullets(1/60);assert.equal(b.vx,vx);assert.equal(b.vy,vy);assert.equal(b.homing,false);
+ for(const cycle of [0,1]){
+  const g=new Game().start(2),fort=g.entities.find(e=>e.type==='turret'&&e.tier===3&&e.team<0);
+  const ally=g.spawnUnit(6,1,0,fort.x-450);fort.cooldown=0;fort.attackCycle=cycle;g.entities=[fort,ally];
+  while(!g.bullets.length)g.updateEntity(fort,[ally],1/60);
+  const b=g.bullets[0],vx=b.vx,vy=b.vy;ally.y-=200;ally.x-=160;
+  const gravity=cycle===0?420:0;assert.equal(b.gravity||0,gravity);
+  g.updateBullets(1/60);assert.equal(b.vx,vx);assert.equal(b.vy,vy+gravity/60);assert.equal(b.homing,false);
+ }
 });
 
 test('enemy tanks carry area weapons that explode on ground impact and damage nearby allies',()=>{

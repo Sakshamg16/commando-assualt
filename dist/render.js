@@ -2,7 +2,7 @@ import {drawHelicopter} from './helicopter-art.js';
 import {drawSpecialist,drawDevice} from './specialist-art.js';
 import {samuraiPort,samuraiPattern} from './samurai.js';
 import {art,drawSprite,rectFor,drawMenu,cropSprite} from './assets.js';
-import {WEAPON_MAP,UNITS,VIEW,WORLD_WIDTH,formatMoney} from './data.js';
+import {WEAPON_MAP,UNITS,VIEW,WORLD_WIDTH,formatMoney,healthPercent} from './data.js';
 import {clamp,segmentHit,hitBox} from './simulation.js';
 import {drawInfantry,drawArticulatedDeath,drawHeldWeapon,muzzleFlash} from './actor-renderer.js';
 import {towerPose,fortificationPieces,launcherPort,launcherOpen} from './fortification-rig.js';
@@ -18,8 +18,16 @@ export class Renderer {
   this.terrain(g);
   for(const d of g.devices)if(d.kind==='fire')drawDevice(c,g,d);
   for(const blast of g.delayed||[])if(blast.damage)this.targetRing(g,blast.x,g.ground(blast.x,blast.lane),blast.r);
+  const spotters=new Set();
   for(const tower of g.entities){
+   if(tower.hp>0&&tower.attack?.marks){
+    for(const [i,x] of tower.attack.marks.entries()){
+     const ground=g.ground(x,tower.lane),secondHalf=tower.attack.shot>=Math.ceil(tower.burstCount/2);
+     if(!secondHalf||i===1)this.targetRing(g,x,ground,tower.splash,tower.team,i===(secondHalf?1:0)?'locked':'tracking');
+    }
+   }
    if(tower.hp<=0||tower.pattern!=='mortar'||!tower.attack)continue;
+   if(tower.attack.target.spotterId)spotters.add(tower.attack.target.spotterId);
    for(let shot=tower.attack.shot;shot<tower.burstCount;shot++){
     const x=g.mortarImpactX(tower,tower.attack.target,shot);
     this.targetRing(g,x,g.ground(x,tower.lane)-5,tower.splash,tower.team,tower.attack.mortarLocked?'locked':'tracking');
@@ -27,7 +35,7 @@ export class Renderer {
   }
   for(const b of g.bullets)if(b.impactX!=null)this.targetRing(g,b.impactX,b.impactY,b.splash,b.team,b.mortarLocked?'locked':null);
   const entities=[...g.entities].sort((a,b)=>b.lane-a.lane||(a.air?1:0)-(b.air?1:0)||a.y-b.y||Number(a.role==='engineer')-Number(b.role==='engineer'));
-  for(const e of entities)if(Math.abs(e.x-g.camera.x-512)<800)this.entity(g,e);
+  for(const e of entities)if(Math.abs(e.x-g.camera.x-512)<800)this.entity(g,e,spotters.has(e.id));
   for(const item of g.pickups)this.pickup(g,item);
   this.player(g);
   for(const d of g.devices)if(d.kind!=='fire')drawDevice(c,g,d);
@@ -52,7 +60,7 @@ export class Renderer {
 
   }
  }
- entity(g,e){
+ entity(g,e,spotting=false){
   const c=this.ctx,dead=e.hp<=0,age=dead?g.time-(e.deadAt??g.time):0,stationary=e.type==='base'||e.type==='turret';
   if(e.role==='mine'){this.mine(g,e);return;}
   c.save();
@@ -68,6 +76,13 @@ export class Renderer {
     c.save();c.translate(p.origin.x,p.origin.y);c.scale(p.face,1);c.rotate(p.rotation);
     c.drawImage(gun,-p.rig.pivot[0]*p.sx,-p.rig.pivot[1]*p.sy,p.rig.size[0]*p.sx,p.rig.size[1]*p.sy);c.restore();
     c.restore();
+    if(spotting){
+     const x=e.x,y=e.y-e.h-19;
+     c.save();c.lineWidth=2;c.strokeStyle='#ffcd72';c.fillStyle='#fff3b6';
+     c.beginPath();c.arc(x,y,3,0,Math.PI*2);c.fill();
+     for(const r of [7,12]){c.beginPath();c.arc(x,y,r,-2.45,-.69);c.stroke();}
+     c.restore();
+    }
     if(integrity<.94){const stage=Math.min(3,Math.floor((1-integrity)*4)),w=p.w*.62,h=p.h*.6;drawSprite(c,'siege-effects',12+stage,e.x+p.face*p.w*.04,e.y-p.h*.08,w,h,p.face<0,0,Math.min(1,(1-integrity)*4));}
     muzzleFlash(c,p.muzzle.x,p.muzzle.y,p.angle,e.lastShotKind||e.attackKind,e.flash,1.25);
    }
@@ -231,7 +246,7 @@ export class Renderer {
   else{const index=item.type==='health'?(item.variant||0)%4:4+(item.variant||0)%4,r=rectFor('loot',index),h=item.type==='health'?30:32;drawSprite(c,'loot',index,item.x,y+14,h*(r[2]-r[0])/(r[3]-r[1]),h);}
   c.shadowBlur=0;if(weapon){c.fillStyle='#f9df85';c.beginPath();c.moveTo(item.x-4,y-27);c.lineTo(item.x+4,y-27);c.lineTo(item.x,y-21);c.fill();}
   const mx=this.pointer.x+g.camera.x,my=this.pointer.y-VIEW.top+g.camera.y;
-  if(Math.hypot(mx-item.x,my-y)<36){const label=weapon?WEAPON_MAP[item.weapon].name:item.type==='health'?'HEALTH +40%':'AMMUNITION';this.text(label.toUpperCase(),item.x,y-34,14,'#fff2c5','center');}c.restore();
+  if(Math.hypot(mx-item.x,my-y)<36){const label=weapon?WEAPON_MAP[item.weapon].name:item.type==='health'?'HEALTH +'+healthPercent(g,item)+'%':'AMMUNITION';this.text(label.toUpperCase(),item.x,y-34,14,'#fff2c5','center');}c.restore();
  }
  mapIcon(name,index,color){
   const key=name+'/'+index+'/'+color;if(this.mapIcons.has(key))return this.mapIcons.get(key);

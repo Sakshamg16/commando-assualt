@@ -9,8 +9,9 @@ export function playPassiveArmy(mission,{difficulty='regular',seed=91,maxTime=12
  return {difficulty,army:true,passive:true,remainingFunds,...g.snapshot(),mission:mission+1,lives:g.lives};
 }
 
-export function playMission(mission,{difficulty='regular',army=true,seed=91,maxTime=1200,onStep=null,interruptAim='body'}={}){
+export function playMission(mission,{difficulty='regular',army=true,seed=91,maxTime=1200,onStep=null,interruptAim='body',evade=true}={}){
  const g=new Game(seed).start(mission,difficulty);let lastDeploy=-10,lastJump=-10,lastFront=0,focusLane=0;const dt=1/60;let samurai;
+ let healthLost=0,lowHealthSeconds=0;
  for(let frame=0;frame<60*maxTime&&g.phase==='playing';frame++){
   const p=g.player;
   const living=g.entities.filter(e=>e.hp>0),allies=living.filter(e=>e.team>0&&e.type==='unit');
@@ -45,12 +46,12 @@ export function playMission(mission,{difficulty='regular',army=true,seed=91,maxT
   if(currentBase)desired=Math.min(desired,currentBase.x-(collecting?240:Math.max(280,g.weapon.range*.7)));
   // Move out of committed mortar markers; the cue is available to a human too.
   const mortar=g.bullets.find(b=>b.team<0&&b.lane===p.lane&&b.impactX!=null&&Math.abs(b.impactX-p.x)<b.splash+25);
-  if(mortar)desired=p.x+(p.x>=mortar.impactX?1:-1)*(mortar.splash+75);
+  if(evade&&mortar)desired=p.x+(p.x>=mortar.impactX?1:-1)*(mortar.splash+75);
   const rocket=g.bullets.find(b=>{if(b.team>=0||b.lane!==p.lane||!b.splash)return false;const t=(p.x-b.x)/b.vx;return t>0&&t<.65&&Math.abs(b.y+b.vy*t-(p.y-30))<b.splash+30;});
   let jump=false;if(p.grounded&&p.lane<desiredLane)jump=true;if(p.grounded&&p.lane>desiredLane)g.dropDown();
   // A second, separate W press upgrades a normal hop into a front change.
   if(!p.grounded&&p.lane<desiredLane&&!p.climbing&&p.airTime>=.12&&p.airTime<.16)jump=true;
-  const danger=!!rocket||g.bullets.some(b=>b.team<0&&b.lane===p.lane&&(p.x-b.x)*b.vx>0&&Math.abs(b.x-p.x)<145&&b.y>p.y-70&&b.y<p.y+5);
+  const danger=evade&&(!!rocket||g.bullets.some(b=>b.team<0&&b.lane===p.lane&&(p.x-b.x)*b.vx>0&&Math.abs(b.x-p.x)<145&&b.y>p.y-70&&b.y<p.y+5));
   if(danger&&p.grounded&&g.time-lastJump>1){jump=true;lastJump=g.time;}
   // Lead ordinary shots toward the visible cap after a human-scale reaction time.
   let aimX=target.x,aimHeight=target.y-target.h*.55;
@@ -72,14 +73,17 @@ export function playMission(mission,{difficulty='regular',army=true,seed=91,maxT
    const value=w=>g.ammo[w.id]<=0?0:w.kind==='drill'?1:w.damage*w.pellets/w.rate*(w.structure+.25)*w.range/410;
    retained.sort((a,b)=>value(a.w)-value(b.w));g.weaponSlot=retained[0].i;
   }
+  const hp=Math.max(0,p.hp);
   g.update(dt,{right:p.x<desired-10,left:p.x>desired+18,down:(danger||Math.abs(p.x-desired)<25)&&!jump&&!collecting,jump,fire:!!enemy&&Math.hypot(dx,aimY-(p.y-p.h*.68))<g.weapon.range+target.w*.42+25,aimX,aimY});
+  healthLost+=Math.max(0,hp-Math.max(0,p.hp))/p.maxHp;
+  if(p.alive&&p.hp<p.maxHp*.35)lowHealthSeconds+=dt;
   if(incoming && g.weaponSwapOffer()===incoming)g.acceptWeaponSwap(incoming);
   if(g.samuraiSpawned && !samurai)samurai=g.entities.find(e=>e.duel);
   onStep?.(g,frame);
  }
  const duel=samurai?{arrival:samurai.duel.arrival,secondsToDefeat:samurai.hp<=0?Math.round((samurai.deadAt-samurai.duel.arrival)*10)/10:null,
   completedSweeps:[...samurai.duel.completed]}:null;
- return {difficulty,army,duel,...g.snapshot(),mission:mission+1,lives:g.lives,reason:g.reason||null,armyDamagePercent:Math.round(100*g.stats.armyDamage/Math.max(1,g.stats.damage))};
+ return {difficulty,army,duel,...g.snapshot(),mission:mission+1,lives:g.lives,healthBarsLost:+healthLost.toFixed(2),lowHealthSeconds:Math.round(lowHealthSeconds),reason:g.reason||null,armyDamagePercent:Math.round(100*g.stats.armyDamage/Math.max(1,g.stats.damage))};
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
  const difficulty=process.argv[2]||'regular',army=process.argv[3]!=='solo';

@@ -81,15 +81,21 @@ const mission=(id,name,setting,lanes,money,loadout,bosses,color,brief)=>({id,nam
 export const MISSIONS=[
  mission(0,'Mission 1','Grassland Front',1,20000,['barreti','sg200','poncho','nayberg','alx'],[0],'#b4a163','Break through the forward barbettes. Deploy reinforcements and destroy the enemy headquarters. When an outrider lowers his pennant, jump or fire a burst to make him skid.'),
  mission(1,'Mission 2','Frozen Front',2,30000,['cult','stingfire','poncho','maisto','alx'],[0,1,2],'#a5c3d0','Two fronts, two headquarters. Jump the cryo spray. Shoot the exposed coolant tank or break the ice around an ally’s treads.'),
- mission(2,'Mission 3','Military Complex',3,65000,['defender','catcher','pa4514','moonshadow','dragon'],[0,1,2,3],'#83a4a6','Fight through three floors of the military complex. Watch the map for the repair truck. Intercept it before it reaches a damaged tower. Follow an engineer’s cable and shoot its projector to drop the shield.'),
- mission(3,'Mission 4','Volcanic Siege',3,75000,['desert','mk150','pa4514','marrugo','dragon'],[0,1,3,4,5],'#e18f57','Take all three volcanic strongholds. Watch for the cinder launcher’s glowing slag. Break it over the enemy before it reaches your troops.'),
- mission(4,'Final Battle','The Last Stronghold',1,75000,['desert','avenger','double','dominator','dragon'],[2,3,6],'#c3a5c1','One final headquarters beneath the frozen volcanoes. Cryo tanks advance under cinder fire. Dodge the Warlord Samurai’s sweep, then fire into the open armor port.'),
+ mission(2,'Mission 3','Military Complex',3,65000,['defender','catcher','pa4514','moonshadow','dragon'],[0,1,2,3],'#83a4a6','Intercept repair trucks on the map. Follow an engineer’s cable to its projector to drop the shield. When two rocket marks appear, move into the gap.'),
+ mission(3,'Mission 4','Volcanic Siege',3,75000,['desert','mk150','pa4514','marrugo','dragon'],[0,1,3,4,5],'#e18f57','Take all three strongholds. Shoot the glowing slag while it is over the enemy. Watch which rocket mark fills first before you cross.'),
+ mission(4,'Final Battle','The Last Stronghold',1,75000,['desert','avenger','double','dominator','dragon'],[2,3,6],'#c3a5c1','Cryo tanks advance under cinder fire. A broadcasting tower directs mortar fire behind your tanks. Break its signal or move at the lock. Dodge the Samurai’s sweep and fire into the open port.'),
 ];
 export const DIFFICULTY={
  recruit:{name:'Recruit',enemy:.55,income:1.35,damage:.35,hitGrace:.3,wave:1.5},
  regular:{name:'Regular',enemy:.65,income:1.32,damage:.46,hitGrace:.28,wave:1.38},
  veteran:{name:'Veteran',enemy:.74,income:1.18,damage:.6,hitGrace:.25,wave:1.16},
 };
+// Forts are dependable resupply points. Field rations make leaving cover
+// for a meal a meaningful decision deeper into the campaign.
+export function healthPercent(g,item){
+ if(g.difficulty===DIFFICULTY.recruit||item.fieldRation!==true)return 40;
+ return [38,34,30,26,22][g.mission.id];
+}
 export const LANE_HEIGHT=440;
 export const DOUBLE_TAP_WINDOW=.28;
 export const GRAVITY=1650;
