@@ -1,8 +1,8 @@
 {
   "mode": "built-in image_gen",
   "references": [
-    "/Users/saksham/Code/blender/commando-assaults/dist/assets/infantry.png",
-    "/Users/saksham/Code/blender/commando-assaults/dist/assets/vehicles.png"
+    "dist/assets/infantry.png",
+    "dist/assets/vehicles.png"
   ],
   "referenceRole": "Viewed for style only; new generation with no edit target.",
   "prompts": {

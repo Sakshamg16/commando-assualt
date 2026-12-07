@@ -81,11 +81,15 @@ const mission=(id,name,setting,lanes,money,loadout,bosses,color,brief)=>({id,nam
 export const MISSIONS=[
  mission(0,'Mission 1','Grassland Front',1,20000,['barreti','sg200','poncho','nayberg','alx'],[0],'#b4a163','Break through the forward barbettes. Deploy reinforcements and destroy the enemy headquarters.'),
  mission(1,'Mission 2','Frozen Front',2,30000,['cult','stingfire','poncho','maisto','alx'],[0,1,2],'#a5c3d0','Two fronts, two headquarters. Jump between the snow-covered ledges and keep both lanes defended.'),
- mission(2,'Mission 3','Military Complex',3,40000,['defender','catcher','pa4514','moonshadow','dragon'],[0,1,2,3],'#83a4a6','Fight through three floors of the military complex. Fighter aircraft and the Machinegun Robot are inbound.'),
+ mission(2,'Mission 3','Military Complex',3,65000,['defender','catcher','pa4514','moonshadow','dragon'],[0,1,2,3],'#83a4a6','Fight through three floors of the military complex. Fighter aircraft and the Machinegun Robot are inbound.'),
  mission(3,'Mission 4','Volcanic Siege',3,75000,['desert','mk150','pa4514','marrugo','dragon'],[0,1,3,4,5],'#e18f57','Take all three volcanic strongholds. Heavy armor, bombers, Crabocolypse and Hell Bearer defend this front.'),
  mission(4,'Final Battle','The Last Stronghold',1,75000,['desert','avenger','double','dominator','dragon'],[2,3,6],'#c3a5c1','One final headquarters beneath the frozen volcanoes. Destroy the Warlord Samurai and finish the assault.'),
 ];
-export const DIFFICULTY={recruit:{name:'Recruit',enemy:.55,income:1.35,damage:.35,hitGrace:.3,wave:1.5},regular:{name:'Regular',enemy:1,income:1,damage:1,hitGrace:.22,wave:1},veteran:{name:'Veteran',enemy:1.3,income:.9,damage:1.25,hitGrace:.16,wave:.84}};
+export const DIFFICULTY={
+ recruit:{name:'Recruit',enemy:.55,income:1.35,damage:.35,hitGrace:.3,wave:1.5},
+ regular:{name:'Regular',enemy:.65,income:1.32,damage:.46,hitGrace:.28,wave:1.38},
+ veteran:{name:'Veteran',enemy:.74,income:1.18,damage:.6,hitGrace:.25,wave:1.24},
+};
 export const LANE_HEIGHT=440;
 export const DOUBLE_TAP_WINDOW=.28;
 export const GRAVITY=1650;

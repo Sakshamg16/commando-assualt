@@ -24,7 +24,7 @@ Generated with the built-in ImageGen tool in three independent requests (no CLI 
 - [Fortifications sheet](../../dist/assets/fortifications.png): four tower tiers, three HQs and a riot shield (8 cells).
 - [Exact final prompt set](combat-revision.json).
 
-Saved in `/Users/saksham/Code/blender/commando-assaults/dist/assets/`; prompt set in `/Users/saksham/Code/blender/commando-assaults/docs/art-prompts/combat-revision.json`.
+Saved in `dist/assets/`; prompt set in `docs/art-prompts/combat-revision.json`.
 
 ## Death animation revision
 

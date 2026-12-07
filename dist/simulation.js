@@ -22,13 +22,13 @@ export class Game {
  cosmeticRandom(){this.effectSeed=(Math.imul(1664525,this.effectSeed)+1013904223)>>>0;return this.effectSeed/4294967296;}
  ground(x,lane=0){const y=800-lane*LANE_HEIGHT;if(this.mission.id===0)return y-48*Math.sin(clamp((x-600)/(WORLD_WIDTH-1200),0,1)*Math.PI*2)-28*Math.sin(x/450);if(this.mission.id===4)return y-22*Math.sin(x/420);return y;}
  start(index=0,difficulty='regular',character=0){
-  this.mission=MISSIONS[clamp(index,0,4)];this.difficulty=DIFFICULTY[difficulty]||DIFFICULTY.regular;this.character=character;this.phase='playing';this.time=0;this.nextId=1;this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.events=[];this.money=this.mission.money;this.score=0;this.lives=3;this.selectedUnit=-1;this.deployCooldown=0;this.enemyTimer=3;this.bossTimer=this.bossInterval();this.bossCursor=0;this.bossCount=0;this.wave=0;this.rewardKills=0;this.weaponDrops=0;this.samuraiSpawned=false;this.respawnTimer=0;this.screenShake=0;this.banner={text:'MISSION START',detail:this.mission.setting,t:3};this.stats={kills:0,deployments:0,unitsDeployed:0,earned:0,damage:0,playerDamage:0,armyDamage:0,defenseDamage:0,weaponsCollected:0};
+  this.mission=MISSIONS[clamp(index,0,4)];this.difficulty=DIFFICULTY[difficulty]||DIFFICULTY.regular;this.character=character;this.phase='playing';this.reason=null;this.time=0;this.nextId=1;this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.events=[];this.money=this.mission.money;this.score=0;this.lives=3;this.selectedUnit=-1;this.deployCooldown=0;this.enemyTimer=3;this.bossTimer=this.bossInterval();this.bossCursor=0;this.bossCount=0;this.wave=0;this.rewardKills=0;this.weaponDrops=0;this.samuraiSpawned=false;this.respawnTimer=0;this.screenShake=0;this.banner={text:'MISSION START',detail:this.mission.setting,t:3};this.stats={kills:0,deployments:0,unitsDeployed:0,earned:0,damage:0,playerDamage:0,armyDamage:0,defenseDamage:0,weaponsCollected:0};
   this.loadout=['knife',...this.mission.loadout.slice(0,2),null,null,null];this.ammo=Object.fromEntries(this.loadout.filter(Boolean).map(id=>[id,WEAPON_MAP[id].ammo]));this.weaponSlot=2;
   this.threat=CAMPAIGN_THREAT[this.mission.id];this.discharges=[];this.impacts=[];this.delayed=[];this.healthBeat=0;this.effectSeed=this.seed^0x51f15e;this.counterTimers=Array(this.mission.lanes).fill(20);this.stats.counterattacks=0;
   this.player={id:0,team:1,type:'player',x:235,y:this.ground(235),vx:0,vy:0,w:43,h:88,hp:440+this.mission.id*80,maxHp:440+this.mission.id*80,facing:1,lane:0,grounded:true,drop:0,invulnerable:2,cooldown:0,frame:0,flash:0,recoil:0,hurt:0,crouch:false,alive:true};
   this.camera={x:0,y:this.player.y-450};
   for(let lane=0;lane<this.mission.lanes;lane++)for(const team of [1,-1]){
-   const hqStats=fortificationStats(this.mission.id,3,true),health=hqStats.hp*(team<0?this.difficulty.enemy:1);
+   const hqStats=fortificationStats(this.mission.id,3,true),health=Math.round(hqStats.hp*(team<0?Math.sqrt(this.difficulty.enemy):1));
    const hqX=team>0?FORT_LAYOUT.hqInset:WORLD_WIDTH-FORT_LAYOUT.hqInset;
    this.entities.push({...TOWER_ATTACKS[3],id:this.nextId++,type:'base',name:team>0?'Allied HQ':'Enemy HQ',team,x:hqX,y:this.ground(hqX,lane),lane,w:218,h:194,hp:health,maxHp:health,cooldown:0,damage:hqStats.damage,fortSprite:team>0?4:this.mission.id===4?6:5,burstCount:8+Math.floor(this.mission.id/2),projectileSprite:3,splash:150,range:780,facing:team,speed:0,flash:0,recoil:0,attackCycle:0});
    for(let j=0;j<FORT_LAYOUT.towerCount;j++){const inset=FORT_LAYOUT.towerInset+j*FORT_LAYOUT.towerSpacing,x=team>0?inset:WORLD_WIDTH-inset,tier=FORT_LAYOUT.towerCount-1-j;const stats=fortificationStats(this.mission.id,tier),hp=Math.round(stats.hp*(team<0?this.difficulty.enemy:1));this.entities.push({...TOWER_ATTACKS[tier],id:this.nextId++,type:'turret',tier,team,x,y:this.ground(x,lane),lane,w:105+tier*7,h:153+tier*7,hp,maxHp:hp,cooldown:j*.23,damage:stats.damage,burstCount:TOWER_ATTACKS[tier].burstCount+Math.floor(this.mission.id/2),facing:team,speed:0,flash:0,recoil:0,attackCycle:0});}
@@ -301,7 +301,7 @@ export class Game {
    if(this.wave%2===1){const base=bases[this.wave%bases.length],roster=this.mission.id===0?[12,8,14,9,10,11]:[12,14,13,8,9,10,11];this.spawnEnemyVariant(roster[(Math.floor(this.wave/2)+this.mission.id)%roster.length],base.lane,WORLD_WIDTH-360);if(this.mission.id>0)this.spawnEnemyVariant((this.wave+base.lane)%8,base.lane,WORLD_WIDTH-330);}
    // A dedicated armor section reinforces each surviving HQ, even during
    // infantry formations. Later missions field heavy tanks and assault guns.
-   for(const base of bases){const count=this.entities.filter(e=>e.team<0&&e.type==='unit'&&e.hp>0&&e.lane===base.lane).length;if(count<36){const armor=this.mission.id<2?(this.wave===0?5:6):this.wave%3===2?8:7;this.spawnUnit(armor,-1,base.lane,WORLD_WIDTH-245);if(this.mission.id>=2&&this.wave%2===1&&count<35)this.spawnUnit(6,-1,base.lane,WORLD_WIDTH-145);}}
+   for(const base of bases){const count=this.entities.filter(e=>e.team<0&&e.type==='unit'&&e.hp>0&&e.lane===base.lane).length;if(count<36){const armor=this.mission.id<2?(this.wave===0?5:6):this.wave%3===2?8:7;this.spawnUnit(armor,-1,base.lane,WORLD_WIDTH-245);if(this.mission.id>=2&&this.wave%2===1&&base.lane===this.wave%this.mission.lanes&&count<35)this.spawnUnit(6,-1,base.lane,WORLD_WIDTH-145);}}
    this.wave++;
    // Wider sieges take longer to traverse. Keep full-strength formations, but
    // allow reinforcements time to march between the more widely spaced forts.
@@ -421,7 +421,7 @@ export class Game {
   const damage=e.damage*(e.team<0?this.difficulty.damage:1),range=e.range+e.w*.25;
   this.addBullet({x,y,angle:a,speed,range,lane:e.lane,team:e.team,damage,kind,weapon:e.weapon,projectileSprite:e.projectileSprite,splash,pierce:e.role==='marksman'?2:0,structure:['rocket','cannon','orb'].includes(kind)?1:kind==='flame'?.4:.24,shooter:e.type,homing:false});
   if(e.sprite<0&&['pistol','rifle','heavy-bullet'].includes(kind))this.casing(e);
-  if(e.unitIndex===10){this.addBullet({x,y,angle:Math.PI/2+e.team*.12,speed:120,range:420,gravity:410,lane:e.lane,team:e.team,damage:e.damage,kind:'bomb',splash:100,structure:1,shooter:e.type,homing:false});}
+  if(e.unitIndex===10){this.addBullet({x,y,angle:Math.PI/2+e.team*.12,speed:120,range:420,gravity:410,lane:e.lane,team:e.team,damage,kind:'bomb',splash:100,structure:1,shooter:e.type,homing:false});}
   if(e.role==='raider'&&shot===3){
    const angle=Math.PI/2-e.passDir*.35,vy=Math.sin(angle)*110,fall=this.ground(e.x,e.lane)-(e.y-10),flight=(-vy+Math.sqrt(vy*vy+1200*fall))/600;
    const impactX=e.x+Math.cos(angle)*110*flight;
@@ -439,7 +439,16 @@ export class Game {
   }
   // Vehicle shells use larger numbers for vehicle combat; the commando takes a survivable blast hit.
   if(e.type==='player'){const heavy=['boss','base','turret'].includes(shot.shooter),difficultyScale=shot.team<0?this.difficulty.damage:1;amount=Math.min(amount*.4,e.maxHp*(heavy?.18:.09)*difficultyScale);}
-  else if(isFort(e)){amount*=shot.structure??.22;const [left,top,right,bottom]=hitBox(e);this.impacts.push({x:clamp(shot.x??e.x,left,right),y:clamp(shot.y??e.y-e.h*.6,top,bottom),kind:shot.kind,age:0});}
+  else if(isFort(e)){
+   // Close support keeps a fort's defenders busy while the commando attacks.
+   if(shot.shooter==='player'){
+    const supported=this.entities.some(ally=>
+     ally.team===1 && ally.type==='unit' && ally.hp>0 &&
+     ally.lane===e.lane && Math.abs(ally.x-e.x)<=e.range
+    );
+    if(!supported)amount*=.65;
+   }
+   amount*=shot.structure??.22;const [left,top,right,bottom]=hitBox(e);this.impacts.push({x:clamp(shot.x??e.x,left,right),y:clamp(shot.y??e.y-e.h*.6,top,bottom),kind:shot.kind,age:0});}
   else if(e.type!=='player'&&e.sprite>=2&&['pistol','rifle','shotgun','heavy-bullet'].includes(shot.kind))amount*=.62;
   return this.damage(e,amount,shot.team,shot.shooter,shot);
  }

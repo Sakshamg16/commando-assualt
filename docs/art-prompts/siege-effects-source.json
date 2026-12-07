@@ -1,6 +1,6 @@
 {
-  "png_path": "/private/tmp/commando-siege-art/siege-effects-atlas.png",
-  "prompt_path": "/private/tmp/commando-siege-art/siege-effects-atlas.prompt.txt",
+  "png_path": "dist/assets/siege-effects.png",
+  "prompt_path": "docs/art-prompts/siege-effects.txt",
   "generator": "built-in image_gen; exactly one request",
   "size": [
     1254,

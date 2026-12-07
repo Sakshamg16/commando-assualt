@@ -265,7 +265,7 @@ test('allied tank shells are weaker than enemy counterparts without reducing the
  const g=new Game().start();
  for(const type of [5,6,7,8]){
   const ally=g.spawnUnit(type,1),enemy=g.spawnUnit(type,-1);
-  assert.ok(ally.damage<=enemy.damage*.76);assert.equal(ally.maxHp,enemy.maxHp);
+  assert.ok(ally.damage<=enemy.damage*.76);assert.equal(ally.maxHp,UNITS[type].hp);assert.equal(enemy.maxHp,ally.maxHp*g.difficulty.enemy);
   g.bullets=[];g.fireEntity(ally,enemy,0);assert.equal(g.bullets[0].damage,ally.damage);
  }
  g.money=40000;g.dispatch(8);assert.equal(g.stats.unitsDeployed,23);
@@ -285,10 +285,10 @@ test('fortifications and bosses grow stronger across both tower order and missio
 
 test('boss and tower damage increases reach the player instead of disappearing into the old damage cap',()=>{
  const g=new Game().start(),p=g.player;p.invulnerable=0;
- const old=g.hit(p,65,{team:-1,shooter:'boss',kind:'rocket'});p.invulnerable=0;
- const strong=g.hit(p,130,{team:-1,shooter:'boss',kind:'rocket'});assert.ok(strong>old*1.8);
+ const old=g.hit(p,65*g.difficulty.damage,{team:-1,shooter:'boss',kind:'rocket'});p.invulnerable=0;
+ const strong=g.hit(p,130*g.difficulty.damage,{team:-1,shooter:'boss',kind:'rocket'});assert.ok(strong>old*1.8);
  p.invulnerable=0;const extreme=g.hit(p,100000,{team:-1,shooter:'boss',kind:'rocket'});assert.ok(extreme<=p.maxHp*.18,'a single attack must remain survivable from full health');
- const boss=g.spawnBoss(6);g.bullets=[];g.fireEntity(boss,p,Math.PI,4);assert.ok(g.bullets.slice(1).every(b=>b.damage>42));
+ const boss=g.spawnBoss(6);g.bullets=[];g.fireEntity(boss,p,Math.PI,4);assert.ok(g.bullets.length===13 && g.bullets.slice(1).every(b=>b.damage===Math.round(boss.damage*g.difficulty.damage*.53)));
 });
 
 test('rotating gun joints place tower shots at the displayed muzzle for both armies and every pattern',async()=>{
@@ -418,12 +418,14 @@ test('heavy-hit caps retain the selected difficulty instead of making Recruit sh
   const g=new Game().start(4,difficulty);g.player.invulnerable=0;
   hits.push(g.hit(g.player,1000*g.difficulty.damage,{team:-1,shooter:'unit',kind:'rocket'}));
  }
- assert.ok(Math.abs(hits[0]/hits[1]-DIFFICULTY.recruit.damage)<.001);assert.ok(Math.abs(hits[2]/hits[1]-1.25)<.001);
+ assert.ok(hits[0]<hits[1] && hits[1]<hits[2]);
+ assert.ok(Math.abs(hits[0]/hits[1]-DIFFICULTY.recruit.damage/DIFFICULTY.regular.damage)<.001);assert.ok(Math.abs(hits[2]/hits[1]-DIFFICULTY.veteran.damage/DIFFICULTY.regular.damage)<.001);
 });
 
 test('a direct explosive hit at the wider tower edge applies full impact damage, even for small blasts',()=>{
  for(const type of ['turret','base'])for(const direction of [1,-1])for(const radius of [22,60,125]){
   const g=new Game().start(2),fort=g.entities.find(e=>e.type===type&&e.team<0);g.entities=[fort];fort.x=1000;fort.y=800;
+  g.spawnUnit(0,1,fort.lane,fort.x-200);
   const face=hitBox(fort)[direction>0?0:2],hp=fort.hp;
   g.explode(face,fort.y-50,radius,100,1,false,{team:1,kind:'hybrid',structure:.24,shooter:'player'});
   assert.ok(Math.abs(hp-fort.hp-24)<.001,'the blast and projectile must share the tower surface');
@@ -563,4 +565,33 @@ test('waiting and unassisted battles cannot create spendable money or supply rew
  step(g,900);assert.equal(g.money,funds);assert.equal(g.stats.earned,0);assert.equal(g.score,0);assert.equal(g.pickups.length,0);
  const assisted=g.spawnUnit(6,-1,0,1600);g.damage(assisted,1,1,'player');assert.equal(g.money,funds);g.damage(assisted,assisted.hp,1,'unit');
  assert.ok(g.money>funds);assert.ok(g.pickups.some(p=>p.type==='health'));assert.ok(g.pickups.some(p=>p.type==='ammo'));
+});
+
+test('an enemy bomber applies the selected difficulty to its bomb as well as its gun',()=>{
+ for(const difficulty of Object.keys(DIFFICULTY)){
+  const g=new Game().start(3,difficulty);
+  for(const team of [1,-1]){
+   const bomber=g.spawnUnit(10,team);
+   g.bullets=[];g.fireEntity(bomber,g.player,Math.PI,0);
+   const bomb=g.bullets.find(b=>b.kind==='bomb' && b.gravity===410);
+   assert.ok(bomb);
+   assert.equal(bomb.damage,bomber.damage*(team<0?DIFFICULTY[difficulty].damage:1));
+  }
+ }
+});
+
+test('commando siege support requires a living ally in reach on the same front',()=>{
+ const g=new Game().start(2);
+ const fort=g.entities.find(e=>e.type==='turret' && e.team<0 && e.lane===0);
+ const impact={team:1,lane:0,shooter:'player',kind:'rifle',structure:1};
+ const hit=()=>g.hit(fort,100,impact);
+ assert.equal(hit(),65);
+ const ally=g.spawnUnit(0,1,1,fort.x);
+ assert.equal(hit(),65);
+ ally.lane=0;ally.x=fort.x+fort.range+1;
+ assert.equal(hit(),65);
+ ally.x=fort.x-100;
+ assert.equal(hit(),100);
+ ally.hp=0;
+ assert.equal(hit(),65);
 });

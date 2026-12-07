@@ -1,3 +1,4 @@
+import {pathToFileURL} from 'node:url';
 import {Game} from '../dist/simulation.js';
 import {WEAPON_MAP,UNITS,WORLD_WIDTH,FORT_LAYOUT} from '../dist/data.js';
 
@@ -63,7 +64,7 @@ export function playMission(mission,{difficulty='regular',army=true,seed=91,maxT
  }
  return {difficulty,army,...g.snapshot(),mission:mission+1,lives:g.lives,reason:g.reason||null,armyDamagePercent:Math.round(100*g.stats.armyDamage/Math.max(1,g.stats.damage))};
 }
-if(import.meta.url===new URL(process.argv[1], 'file:').href){
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
  const difficulty=process.argv[2]||'regular',army=process.argv[3]!=='solo';
  const missions=process.argv[4]?[Number(process.argv[4])-1]:[0,1,2,3,4];
  for(const mission of missions)console.log(JSON.stringify(playMission(mission,{difficulty,army})));

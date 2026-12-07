@@ -1,4 +1,24 @@
-# Gameplay revision verification
+# Standalone game verification
+
+The local release uses browser ES modules, Canvas 2D and Web Audio. Its server and checks use Node's standard library. The browser loaded Mission 1 from the local menu and deployed its opening 17-unit wave with Space. A separate HTTP check compared every served game file with the checkout and confirmed that a malformed URL and a missing asset both leave the server able to serve the menu.
+
+The balance suite runs the same 60 Hz combat simulation as the browser. On each of the five missions, it drives the commando through movement, front changes, aiming, firing, collecting supplies and dispatching reinforcements. Seeds 42 and 91 are reused on every difficulty. Each mission also has a Regular solo run and a Regular unattended run that buys one opening wave and spends the rest of the mission idle. All runs start with normal mission resources.
+
+The previous settings gave the supported driver zero victories in the five baseline Regular runs. The local release adjusts enemy durability, incoming damage, reinforcement intervals and bounties. Bombs now apply difficulty scaling consistently with bomber gunfire. To keep troops relevant, a commando attacking a fort deals 65% of normal structure damage until living allied troops are within that fort's range on the same front. The third mission now starts with $65,000 to cover its three fronts. Extra medium tank reinforcements rotate between fronts.
+
+On 7 December 2026, all 66 regression tests and the asset checks passed. All 40 simulations reached victory or defeat within the game-time limit. Each cell below counts wins out of the indicated number of runs.
+
+| Mission | Recruit with army (2) | Regular with army (2) | Veteran with army (2) | Regular solo (1) | Regular unattended (1) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 2 | 2 | 2 | 0 | 0 |
+| 2 | 2 | 2 | 0 | 0 | 0 |
+| 3 | 2 | 1 | 0 | 0 | 0 |
+| 4 | 2 | 2 | 0 | 0 | 0 |
+| 5 | 2 | 2 | 1 | 0 | 0 |
+
+The results describe this scripted strategy and these seeds. Human difficulty, audio playback on different devices and cross-browser behavior require separate playtesting.
+
+## Earlier releases
 
 Verified 15 September 2026. Run `npm test`, `npm run check` and `npm run balance:check` from the project directory.
 

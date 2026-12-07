@@ -1,67 +1,58 @@
 # Commando Assault
 
-A standalone browser recreation of the 2010 Miniclip Flash game, built with a deterministic JavaScript combat simulation, Canvas 2D, newly generated sprite artwork, and original Web Audio music/effects.
+A desktop browser fan recreation of the Miniclip game. Lead a commando across five battlefields, collect weapons and deploy an army to destroy the enemy headquarters on each front. The last mission also requires defeating the Warlord Samurai. The project includes original sprites, animations, music and effects.
 
-## Play locally
+## Run locally
 
-Requires Node.js 20.11 or newer. No application dependencies or installation are required.
+1. Install Node.js 20.11 or newer with npm. Use a current desktop browser, keyboard and mouse.
+2. Download and extract the project, or clone it. Open a terminal in the folder containing `package.json`.
+3. Start the local server.
 
-```sh
-npm start
-```
+   ```sh
+   npm start
+   ```
 
-Open http://127.0.0.1:4173. The static `dist/` directory can also be served by any ordinary HTTP server.
+4. Open [the local game](http://127.0.0.1:4173/), choose **Deploy to the front**, select a difficulty, then **Start mission**. **Mission Select → Practice** lets you try any mission without changing campaign progress.
 
-## Included
+The server uses Node's standard library. You can run `node serve.mjs` directly. Everything needed for play is included in the checkout, so you can play offline. No package installation, build command, account, API key or Sites service is required.
 
-- Five playable missions: Grassland Front, Frozen Front, Military Complex, Volcanic Siege, and The Last Stronghold.
-- One, two, three, three, and one combat fronts respectively; allied and enemy headquarters and four barbettes per side per front.
-- Jack and Mary, with articulated shoulders, elbows and wrists, measured weapon grips, stride/crouch poses, recoil, muzzle flashes and ejected casings. Fatal hits now have recoil, collapse, airborne and grounded poses; explosives throw bodies farther and aircraft crash into wrecks. The commando remains visible before respawning.
-- Eleven reinforcement tiers: riflemen, assault soldiers, bazooka operators, cavalry, motorcycles, armored cars, medium tanks, heavy tanks, assault guns, VTOL fighters, and VTOL bombers.
-- Space dispatches every highlighted troop type together. The selected tier price buys the whole wave: the $20,000 wave sends 17 units across six types; the $75,000 wave sends all 27 units across eleven types.
-- Twenty-three named weapons plus the combat knife. Begin with the mission's pistol and rifle; earn stronger guns from defeated troops, vehicles, barbettes and bosses. Five firearm slots plus a retained knife; collecting into a full rack replaces the equipped firearm (or the last slot if the knife/pistol is selected).
-- Distinct electrical bolts, player-only tracking missiles, penetrating explosive shells, shotgun spreads, machinegun tracers, grenade volleys, limited drill thrust and combined gun/rocket fire. Enemy shots have finite travel and commit to their direction before firing.
-- Fortified towers resist small arms and outrange basic rifles. Mixed enemy formations, armor and aircraft require a sustained push with deployed troops; health and ammo rewards support that push.
-- Four progressive tower attacks per front: aimed cannon bursts, suppressive sweeps, marked mortar barrages and alternating rocket/plasma volleys.
-- All five battlefields span 5,200 world units, with 420 units between neighboring towers on both sides and 1,680 units between the leading forts. Enemy wave timing accounts for the longer siege without reducing unit health or damage.
-- Shield troopers with breakable directional guards, ballistic grenadiers, interruptible field medics and flame troopers with volatile fuel packs. New deployments concentrate on active fronts; existing troops, their shots and their explosions cannot attack another front.
-- Food and cartridge pickups, a low-health vignette and heartbeat, distinct infantry death voices and vehicle destruction sounds. A larger three-part HUD shows health/funds, the current gun/ammo and the map; hover or click the gun to open the weapon selector.
-- Seven boss types: Armored Helicopter, Sling Raider, Doomtraxx, Machinegun Robot, Crabocolypse, Hell Bearer, and Warlord Samurai.
-- Recruit, Regular, and Veteran difficulty; campaign unlocks and scores saved on this device; practice mode makes every mission immediately available.
-- Original layered music with five mission arrangements, weapon effects, explosions, pickups, alerts, separate volume controls, mute, and full screen.
+Press **Ctrl+C** in the terminal to stop the server. If the port is busy, run `npm start -- 4174` and open the address it prints. Use the HTTP address when playing, since the browser loads modules and sprite maps over HTTP. Progress and volume settings are stored in the browser for that address. Changing browser, hostname or port starts with a separate save.
+
+If you already have Python 3, you can also play with `python3 -m http.server 4173 --bind 127.0.0.1 --directory dist` from the project directory. Use Node.js for the automated tests.
 
 ## Controls
 
-| Action | Control |
+| Action | Keyboard or mouse |
 | --- | --- |
 | Move | A/D or left/right arrows |
-| Jump | W or up arrow |
-| Crouch / drop to lower front | S/down; tap twice to drop |
-| Aim / shoot | Mouse / left click |
-| Change weapon | Control, Q/E, mouse wheel, 1–6, or hover/click the current gun and choose a slot |
-| Deploy all highlighted troops | Space |
-| Choose highest reinforcement tier | Click its card; AUTO highlights the full affordable wave |
-| Deploy wave by mouse | Double-click a tier card or click the deployment prompt |
-| Pause | Escape or P |
-| Mute / full screen | M / F |
+| Jump on this front | W or up arrow |
+| Climb to the next front | Tap W or up twice in quick succession |
+| Crouch / drop a front | Hold S or down to crouch, double tap to drop |
+| Aim and fire | Point and hold the left mouse button |
+| Switch gun | Mouse wheel, Q/E, Control, 1–6, or the weapon selector in the HUD |
+| Deploy | Space sends every highlighted tier for the displayed total price |
+| Choose troops | Click a tier or use AUTO to select the strongest affordable wave |
+| Pause / resume | Escape or P |
+| Mute / fullscreen | M / F |
 
-This version targets desktop keyboard and mouse play. A browser requires an initial interaction before it can play audio.
+Start with a pistol, rifle and knife. Damage an enemy before it dies to earn its bounty and eligible pickups. Troops fight on their own front. Your gun does full damage against a fort when friendly troops are within that fort's range. Bosses first become eligible at 2½ minutes and share one reinforcement timer across all fronts. Listen for the alarm and look for **B** on the map.
 
-## Source layout
+## How the game runs
 
-- `dist/index.html`, `dist/style.css`: game menus, mission briefing, armory, controls and settings.
-- `dist/app.js`: input, UI, save data and the game loop.
-- `dist/simulation.js`: movement, squads, weapons, collisions, combat economy, waves, bosses and mission outcomes.
-- `dist/render.js`, `dist/actor-renderer.js`, `dist/combat-geometry.js`, `dist/assets.js`: drawing, animation, measured atlas cropping and effects.
-- `dist/audio.js`: original procedural score and sound effects.
-- `dist/death-animation.js`: cosmetic corpse trajectories, ground impacts and pose timing.
-- `dist/data.js`: mission, weapon, unit, boss and difficulty definitions.
-- `dist/assets/`: all runtime art and measured crop metadata. No game asset is referenced from outside the project.
-- `docs/art-prompts/`: exact image-generation prompts; built-in ImageGen was used.
-- `docs/research.md`: reference sources and reconstruction decisions.
-- `tests/`: deterministic gameplay checks.
+The playable source lives in `dist/`. JavaScript ES modules drive a fixed 60 Hz simulation, Canvas 2D draws the scene, and Web Audio synthesizes the soundtrack and effects. A static HTTP server can serve the contents of this directory at its root or under a project subdirectory.
 
-## Verification
+| File or directory | Purpose |
+| --- | --- |
+| `dist/data.js` | Missions, difficulties, weapons, unit rosters and fortifications |
+| `dist/simulation.js` | Movement, targeting, damage, reinforcements, rewards and mission outcomes |
+| `dist/app.js` | Input, menus, campaign saves and the browser game loop |
+| `dist/render.js`, `dist/actor-renderer.js`, `dist/assets/` | Battlefield, characters, sprite sheets and frame maps |
+| `dist/audio.js` | Music and sound effects |
+| `tests/`, `scripts/balance.mjs` | Combat regressions and a deterministic player controller |
+
+## Verify a checkout
+
+Run these commands from the same directory as `package.json`.
 
 ```sh
 npm test
@@ -69,10 +60,6 @@ npm run check
 npm run balance:check
 ```
 
-The optional `scripts/render-art.mjs` produces offline battlefield images through the same Canvas renderer. It needs `@napi-rs/canvas` (the path to an installed module can be passed as its first argument).
+The first two commands check gameplay rules, module imports and asset files. The third runs 40 full mission simulations. It plays every mission on all three difficulties with two fixed seeds, then compares a solo player and an unattended starting army on Regular. It writes the outcomes, elapsed game times, damage contributions, funds and surviving headquarters to `artifacts/balance-report.json`. A run ends at victory or defeat, with a 20-minute simulated time limit to catch stalemates.
 
-The balance check compares complete sieges with and without deployments using a fixed scripted policy. `node scripts/balance.mjs regular army 3` runs an individual mission diagnostically; see `docs/verification.md` for the scope and limits of these checks.
-
-## Reconstruction scope
-
-This is new code and new artwork. It does not embed the original Flash game or redistribute its extracted sprites, soundtrack, or code. Mission themes, front counts, controls, unit categories, costs/cohort counts and weapon names are reference-based. Exact coordinates, damage values, timing, enemy wave composition and music are newly authored; this is not a frame-identical or physics-identical archival restoration. The enemy roster includes officers, traitors, swordsmen, swordmasters, karate fighters, boxers and patrolmen alongside the infantry and vehicle forces.
+For an individual run, use `node scripts/balance.mjs regular army 3`. The arguments are difficulty (`recruit`, `regular`, `veteran`), reinforcement policy (`army` or `solo`), and mission number (1–5). See [verification notes](docs/verification.md) for measured results and test limits, and [research notes](docs/research.md) for the original game references.
