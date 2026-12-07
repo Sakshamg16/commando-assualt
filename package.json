@@ -12,5 +12,6 @@
   "description": "A standalone five-mission Canvas 2D arcade game",
   "engines": {
     "node": ">=20.11.0"
-  }
+  },
+  "license": "MIT"
 }
