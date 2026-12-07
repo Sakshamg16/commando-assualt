@@ -48,6 +48,14 @@ In a matched Regular encounter on Frozen Front, a tank took 95.2 damage from a m
 
 All 40 campaign simulations passed their balance checks. With army support, the scripted player won 10/10 on Recruit, 10/10 on Regular and 5/10 on Veteran. All five Regular solo runs and all five unattended armies lost. In the one-minute siege encounter, precise aim still held the tower to six volleys versus eleven for body aim on both seeds.
 
+### Themed enemy formations
+
+Seven encounter tests cover the Outrider's interrupted charge and airborne dodge, frozen tracks with a working turret, thaw immunity, shooting the exposed coolant tank from either side, the barrier's projectile collision and retrieval, and the damage from intercepting slag over each army. They also check front isolation, deployment from surviving HQs, the repair convoy's escort and the interval between the two warnings on the final front.
+
+The 40 campaign checks passed. In ten supported runs per difficulty, the scripted player won ten on Recruit, ten on Regular and six on Veteran. All five Regular solo runs and all five unattended armies lost. During tuning, a Regular army could destroy the cryo tank before it attacked. Advancing during the pump charge let it reach the spray and vent stages in the Frozen Front seed 42 run.
+
+All four encounters were inspected with the game renderer. A browser practice run on Frozen Front loaded the new sprite sheets, deployed medium tanks on both fronts and reached a cryo tank in combat.
+
 ## Earlier releases
 
 Verified 15 September 2026. Run `npm test`, `npm run check` and `npm run balance:check` from the project directory.

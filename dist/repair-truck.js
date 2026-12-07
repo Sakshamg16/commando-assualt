@@ -1,3 +1,5 @@
+import {escortRepair} from './specialists.js';
+
 // Military Complex has one repair crew. Each sortie carries parts for one tower.
 export function dispatchRepairTruck(game,dt,bases){
  game.repairTimer-=dt;
@@ -11,10 +13,11 @@ export function dispatchRepairTruck(game,dt,bases){
  const base=bases.find(b=>b.lane===target.lane);
  const hp=Math.round(670*game.difficulty.enemy*game.threat.hp);
  const x=base.x-80;
- game.entities.push({id:game.nextId++,name:'Repair truck',type:'unit',role:'repair',team:-1,
+ const truck={id:game.nextId++,name:'Repair truck',type:'unit',role:'repair',team:-1,
   sprite:2,lane:target.lane,x,y:game.ground(x,target.lane),w:104,h:65,hp,maxHp:hp,
   speed:105,facing:-1,vx:0,frame:0,flash:0,cooldown:0,homeX:base.x,targetId:target.id,
-  repairStage:'approach',serviceTime:0});
+  repairStage:'approach',serviceTime:0};
+ game.entities.push(truck);escortRepair(game,truck);
  game.repairTimer=45;
  game.stats.repairSorties++;
  game.toast(`REPAIR TRUCK · FRONT ${target.lane+1}`,game.player.x,game.player.y-95,'#ffe29c');

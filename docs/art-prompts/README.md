@@ -33,3 +33,9 @@ One built-in ImageGen request produced [infantry-deaths.png](../../dist/assets/i
 The requested eight identities yielded seven rows. Six rows consistently match Jack, Mary, allied infantry, enemy infantry, shield trooper and flame trooper, and supply five poses each. The inconsistent grenadier/medic row is unused. Those two roles and the original melee enemies instead bend the existing sprite pieces at their hips and shoulders, preserving their identities. Source bounds and limitations are recorded in [death-atlas-source-bounds.json](death-atlas-source-bounds.json).
 
 - `siege-effects.txt`: exact built-in image-generator prompt for the 16-cell siege atlas. The untouched generated RGBA image is in `dist/assets/siege-effects.png`; `siege-effects-source.json` preserves observed dimensions/alpha/grid metadata and the runtime bounds map selects each cell. Existing vehicle sprites supply the rotating barrel art.
+
+## Themed enemy formations
+
+Built-in ImageGen produced the character sheet used for the rider, cryo tank, engineer and cinder launcher. Each row contains three poses. The game anchors each row at a shared scale and animates its equipment during combat. [Character sheet](../../dist/assets/front-specialists.png) · [Generation prompt](front-specialists.txt)
+
+A second sheet supplies the rotating slag, portable projector, tread ice and burning patches. The six transparent crops are packed into a smaller runtime texture. [Effects sheet](../../dist/assets/specialist-effects.png) · [Generation prompt](specialist-effects.txt)

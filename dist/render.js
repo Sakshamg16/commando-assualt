@@ -1,3 +1,4 @@
+import {drawSpecialist,drawDevice} from './specialist-art.js';
 import {samuraiPort,samuraiPattern} from './samurai.js';
 import {art,drawSprite,rectFor,drawMenu,cropSprite} from './assets.js';
 import {WEAPON_MAP,UNITS,VIEW,WORLD_WIDTH,formatMoney} from './data.js';
@@ -14,6 +15,7 @@ export class Renderer {
  render(g,dt=1/60){const c=this.ctx;this.elapsed+=dt;if(!g.player){drawMenu(c,this.elapsed);return;}c.clearRect(0,0,1024,768);this.background(g);c.save();c.beginPath();c.rect(0,VIEW.top,1024,VIEW.bottom-VIEW.top);c.clip();
   const shake=this.shake?g.screenShake:0;c.translate(-g.camera.x+(Math.random()-.5)*shake,VIEW.top-g.camera.y+(Math.random()-.5)*shake);
   this.terrain(g);
+  for(const d of g.devices)if(d.kind==='fire')drawDevice(c,g,d);
   for(const blast of g.delayed||[])if(blast.damage)this.targetRing(g,blast.x,g.ground(blast.x,blast.lane),blast.r);
   for(const tower of g.entities){
    if(tower.hp<=0||tower.pattern!=='mortar'||!tower.attack)continue;
@@ -23,10 +25,11 @@ export class Renderer {
    }
   }
   for(const b of g.bullets)if(b.impactX!=null)this.targetRing(g,b.impactX,b.impactY,b.splash,b.team,b.mortarLocked?'locked':null);
-  const entities=[...g.entities].sort((a,b)=>b.lane-a.lane||(a.air?1:0)-(b.air?1:0)||a.y-b.y);
+  const entities=[...g.entities].sort((a,b)=>b.lane-a.lane||(a.air?1:0)-(b.air?1:0)||a.y-b.y||Number(a.role==='engineer')-Number(b.role==='engineer'));
   for(const e of entities)if(Math.abs(e.x-g.camera.x-512)<800)this.entity(g,e);
   for(const item of g.pickups)this.pickup(g,item);
   this.player(g);
+  for(const d of g.devices)if(d.kind!=='fire')drawDevice(c,g,d);
   for(const b of g.bullets)this.bullet(b);
   for(const beam of g.discharges||[])drawDischarge(c,beam);
   for(const impact of g.impacts||[])drawImpact(c,impact);
@@ -67,6 +70,8 @@ export class Renderer {
     if(integrity<.94){const stage=Math.min(3,Math.floor((1-integrity)*4)),w=p.w*.62,h=p.h*.6;drawSprite(c,'siege-effects',12+stage,e.x+p.face*p.w*.04,e.y-p.h*.08,w,h,p.face<0,0,Math.min(1,(1-integrity)*4));}
     muzzleFlash(c,p.muzzle.x,p.muzzle.y,p.angle,e.lastShotKind||e.attackKind,e.flash,1.25);
    }
+  }else if(e.specialist){
+   drawSpecialist(c,g,e,this.reducedMotion);
   }else if(e.sprite<0&&!e.melee){
    const row=e.rigRow??(e.team>0?2:e.enemyRow===0?0:3);drawInfantry(c,e,WEAPON_MAP[e.weapon]||WEAPON_MAP.sg200,row,g.time,dead?age:null);
   }else if(e.melee){
@@ -210,6 +215,7 @@ export class Renderer {
   if(p.alive&&!this.reducedMotion&&p.invulnerable>.3&&Math.floor(g.time*10)%2===0)c.globalAlpha=.62;
   if(p.alive&&p.hitReaction&&!this.reducedMotion){const kick=Math.sin(Math.PI*Math.min(1,p.hitReaction.age/.24));c.translate(p.x,p.y);c.rotate(p.hitReaction.dir*.045*kick);c.translate(-p.x,-p.y);}
   drawInfantry(c,p,g.weapon,g.character,g.time,p.alive?null:g.time-p.deadAt);c.restore();
+  if(p.alive && p.frozenUntil>g.time)drawDevice(c,g,{kind:'ice',owner:p,x:p.x,y:p.y,w:p.w*.77,h:17});
   if(p.alive){drawImpact(c,p.hitReaction);this.text('▼',p.x,p.y-p.h-9,14,'#f7dd81','center');}
  }
  health(x,y,w,value,color){const c=this.ctx;c.fillStyle='#111910';c.fillRect(x-w/2-1,y-1,w+2,7);c.fillStyle='#3b4334';c.fillRect(x-w/2,y,w,5);c.fillStyle=color;c.fillRect(x-w/2,y,w*clamp(value,0,1),5);}

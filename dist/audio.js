@@ -106,6 +106,16 @@ export class AudioEngine {
   else if(e.type==='launcherJam'){this.hiss(.11,.22,1800,t);this.tone(560,.14,'triangle',.24,t,this.fxBus,110);}
   else if(e.type==='repairDispatch'){this.tone(495,.08,'sine',.2,t);this.tone(660,.12,'sine',.18,t+.12);}
   else if(e.type==='samuraiShift'){this.hiss(.3,.34,1600,t);this.tone(115,.36,'sawtooth',.21,t,this.fxBus,44);}
+  else if(e.type==='outriderRev'){this.tone(64,.52,'sawtooth',.16,t,this.fxBus,145);}
+  else if(e.type==='outriderCharge'){this.tone(150,.3,'sawtooth',.13,t,this.fxBus,85);}
+  else if(e.type==='outriderSkid'){this.hiss(.22,.19,1800,t);}
+  else if(e.type==='frostPrime'){this.tone(640,.5,'sine',.19,t,this.fxBus,1090);}
+  else if(e.type==='frostSpray'){this.hiss(.68,.25,2400,t);}
+  else if(e.type==='frostBreak'){this.hiss(.21,.24,3500,t);this.tone(1320,.12,'triangle',.15,t,this.fxBus,450);}
+  else if(e.type==='shieldUp'||e.type==='shieldDown'){const up=e.type==='shieldUp';this.tone(up?180:510,.24,'triangle',.24,t,this.fxBus,up?510:130);}
+  else if(e.type==='slagLoad'){this.tone(83,.37,'triangle',.21,t,this.fxBus,146);}
+  else if(e.type==='slagLaunch'){this.hiss(.23,.25,670,t);this.tone(160,.27,'sawtooth',.16,t,this.fxBus,44);}
+  else if(e.type==='slagCrack'){this.hiss(.13,.25,1700,t);this.tone(220,.16,'triangle',.17,t,this.fxBus,80);}
   else if(e.type==='mortarLock'){
    this.tone(770,.07,'square',.13,t,this.fxBus,510);
    this.tone(365,.13,'triangle',.29,t+.085,this.fxBus,245);

@@ -1,3 +1,4 @@
+import {specialistFormation,updateSpecialist,updateDevices,shootableDevice,activeDevice,deviceImpact,interruptRider} from './specialists.js';
 import {samuraiPort,portContact,updateSamurai} from './samurai.js';
 import {WEAPON_MAP, UNITS, BOSSES, MISSIONS, DIFFICULTY, WORLD_WIDTH, FORT_LAYOUT, ENEMIES, LANE_HEIGHT, DOUBLE_TAP_WINDOW, GRAVITY, INVENTORY_SIZE, ENEMY_FORMATIONS, TOWER_ATTACKS, ALLIED_ARMOR_DAMAGE, CAMPAIGN_THREAT, fortificationStats} from './data.js';
 import {weaponPose} from './combat-geometry.js';
@@ -19,7 +20,10 @@ export function hitBox(e){
  return [e.x-halfWidth,e.y-e.h*(e.crouch?.74:1),e.x+halfWidth,e.y];
 }
 function targetContact(e,x,y,endX,endY,playerShot=false){
- const body=segmentHit(x,y,endX,endY,...hitBox(e));
+ const box=hitBox(e);
+ // The exposed glass sits above the low chassis and can be shot from either side.
+ if(playerShot && e.role==='cryo' && e.canister?.hp>0)box[1]=e.y-e.h*.66;
+ const body=segmentHit(x,y,endX,endY,...box);
  const plate=e.duel?.stage==='recovery'?samuraiPort(e):playerShot&&launcherOpen(e)?launcherPort(e):null;
  if(!plate)return body;
  const port=portContact(x,y,endX,endY,plate);
@@ -33,6 +37,7 @@ export class Game {
  ground(x,lane=0){const y=800-lane*LANE_HEIGHT;if(this.mission.id===0)return y-48*Math.sin(clamp((x-600)/(WORLD_WIDTH-1200),0,1)*Math.PI*2)-28*Math.sin(x/450);if(this.mission.id===4)return y-22*Math.sin(x/420);return y;}
  start(index=0,difficulty='regular',character=0){
   this.mission=MISSIONS[clamp(index,0,4)];this.difficulty=DIFFICULTY[difficulty]||DIFFICULTY.regular;this.character=character;this.phase='playing';this.reason=null;this.time=0;this.nextId=1;this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.events=[];this.money=this.mission.money;this.score=0;this.lives=3;this.selectedUnit=-1;this.deployCooldown=0;this.enemyTimer=3;this.bossTimer=this.bossInterval();this.bossCursor=0;this.bossCount=0;this.wave=0;this.rewardKills=0;this.weaponDrops=0;this.samuraiSpawned=false;this.respawnTimer=0;this.screenShake=0;this.banner={text:'MISSION START',detail:this.mission.setting,t:3};this.stats={kills:0,deployments:0,unitsDeployed:0,earned:0,damage:0,playerDamage:0,armyDamage:0,defenseDamage:0,offFrontAlliedDamage:0,weaponsCollected:0};
+  this.devices=[];this.nextSpecialSignal=0;
   this.rifleBursts={};this.loadout=['knife',...this.mission.loadout.slice(0,2),null,null,null];this.ammo=Object.fromEntries(this.loadout.filter(Boolean).map(id=>[id,WEAPON_MAP[id].ammo]));this.weaponSlot=2;
   this.threat=CAMPAIGN_THREAT[this.mission.id];this.discharges=[];this.impacts=[];this.delayed=[];this.healthBeat=0;this.effectSeed=this.seed^0x51f15e;this.counterTimers=Array(this.mission.lanes).fill(20);this.stats.counterattacks=0;this.repairTimer=25;
   Object.assign(this.stats,{launcherJams:0,siegeVolleys:0,repairSorties:0,repairsCompleted:0});
@@ -49,6 +54,7 @@ export class Game {
   const enemyFront=WORLD_WIDTH-FORT_LAYOUT.towerInset-(FORT_LAYOUT.towerCount-1)*FORT_LAYOUT.towerSpacing;
   for(let i=0;i<this.mission.lanes;i++){this.spawnUnit(0,-1,i,enemyFront-140-i*35);this.spawnUnit(this.mission.id>1?6:4,-1,i,enemyFront+230);}
   this.spawnEnemyVariant([12,14,13,14,13][this.mission.id],0,enemyFront+95);
+  specialistFormation(this,0,enemyFront-490);
   this.emit('mission');return this;
  }
  emit(type,data={}){this.events.push({type,...data});}
@@ -100,7 +106,7 @@ export class Game {
    if(e.hp<e.maxHp*.55&&(isFort(e)||e.sprite>=2)&&this.cosmeticRandom()<dt*(2+6*(1-e.hp/e.maxHp))){const life=1+this.cosmeticRandom();this.particles.push({x:e.x-e.w*.15,y:e.y-e.h*.65,vx:(this.cosmeticRandom()-.5)*15,vy:-38,life,max:life,r:7+this.cosmeticRandom()*12,color:e.hp<e.maxHp*.25?'#201f1dbb':'#60635488',smoke:true});}
    this.updateEntity(e,targets,dt);
   }
-  this.updateBullets(dt);this.updatePickups(dt);this.updateDeaths(dt);this.updateEffects(dt);
+  this.updateBullets(dt);updateDevices(this,dt);this.updatePickups(dt);this.updateDeaths(dt);this.updateEffects(dt);
   if(this.phase!=='playing')return;
   const enemyBases=this.entities.filter(e=>e.type==='base'&&e.team<0&&e.hp>0);
   const finalAlive=this.entities.some(e=>e.type==='boss'&&e.name==='Warlord Samurai'&&e.hp>0);
@@ -137,6 +143,7 @@ export class Game {
  }
  updateEntity(e,targets,dt){
   e.cooldown-=dt;e.flash=Math.max(0,e.flash-dt);e.recoil=Math.max(0,(e.recoil||0)-dt*7);e.shotAge=(e.shotAge??10)+dt;e.hurt=Math.max(0,(e.hurt||0)-dt);e.frame=(e.frame||0)+dt*9;e.vx=0;
+  if(e.specialist){updateSpecialist(this,e,targets,dt);return;}
   if(e.role==='repair'){moveRepairTruck(this,e,dt);return;}
   if(e.role==='mine'){this.updateMine(e,targets,dt);return;}
   e.boostTime=Math.max(0,(e.boostTime||0)-dt);e.retreatTime=Math.max(0,(e.retreatTime||0)-dt);e.mineCooldown=Math.max(0,(e.mineCooldown||0)-dt);
@@ -201,11 +208,11 @@ export class Game {
      if(!tracking)e.aim=angle;
     }
    }
-  }else if(!stationary){e.vx=e.speed*e.team;e.x+=e.vx*dt;}
+  }else if(!stationary && !(e.frozenUntil>this.time)){e.vx=e.speed*e.team;e.x+=e.vx*dt;}
   if(!stationary){
    // Aircraft move through firing passes instead of permanently sitting over the commando.
    if(e.air&&target){e.vx=e.role==='raider'&&e.boostTime>0?e.passDir*e.speed:Math.sin(this.time*.9+e.id)*e.speed*.65;e.x+=e.vx*dt;}
-   if(e.unitIndex===4&&target){e.vx=e.facing*e.speed*.45;e.x+=e.vx*dt;}
+   if(e.unitIndex===4&&target&&!(e.frozenUntil>this.time)){e.vx=e.facing*e.speed*.45;e.x+=e.vx*dt;}
    if(e.role==='grenadier'&&target&&Math.abs(target.x-e.x)<150&&!e.attack){e.vx=-e.facing*e.speed;e.x+=e.vx*dt;}
    if((e.role==='marksman'&&target&&Math.abs(target.x-e.x)<190||e.role==='sapper'&&e.retreatTime>0)&&!e.attack){e.vx=-e.facing*e.speed;e.x+=e.vx*dt;}
    const goal=this.ground(e.x,e.lane)-(e.air?(e.airHeight||122)+Math.sin(this.time*1.25+e.id)*15+(e.role==='raider'?Math.sin(e.boostTime/.85*Math.PI)*22:0):0);
@@ -289,8 +296,8 @@ export class Game {
  updatePlayer(dt,input){
   const p=this.player;p.cooldown-=dt;p.invulnerable=Math.max(0,p.invulnerable-dt);p.flash=Math.max(0,p.flash-dt);p.drop=Math.max(0,p.drop-dt);p.recoil=Math.max(0,(p.recoil||0)-dt/firingProfile(this.weapon).recovery);p.shotAge=(p.shotAge??10)+dt;p.hurt=Math.max(0,(p.hurt||0)-dt);if(p.hitReaction){p.hitReaction.age+=dt;if(p.hitReaction.age>=.24)p.hitReaction=null;}this.healthBeat-=dt;
   if(p.alive&&p.hp/p.maxHp<.25&&this.healthBeat<=0){this.emit('heartbeat');this.healthBeat=1;}
-  if(!p.alive){this.respawnTimer-=dt;if(this.respawnTimer<=0){if(this.lives<=0){this.phase='defeat';this.reason='Your commando is out of lives.';this.emit('defeat');}else{const base=this.entities.find(e=>e.type==='base'&&e.team>0&&e.hp>0);p.x=base?base.x+125:200;p.lane=base?.lane||0;p.y=this.ground(p.x,p.lane);p.hp=p.maxHp;p.alive=true;p.grounded=true;p.invulnerable=3;p.vx=p.vy=0;p.death=null;p.deadAt=null;p.crouch=false;p.flash=p.recoil=p.hurt=0;p.hitReaction=null;p.shotAge=10;for(const id of this.loadout.filter(Boolean))this.ammo[id]=Number.isFinite(WEAPON_MAP[id].ammo)?Math.max(this.ammo[id]||0,Math.ceil(WEAPON_MAP[id].ammo*.35)):Infinity;this.emit('respawn');}}return;}
-  p.crouch=!!input.down&&p.grounded;const dir=(input.right?1:0)-(input.left?1:0);const speed=p.crouch?75:230;
+  if(!p.alive){this.respawnTimer-=dt;if(this.respawnTimer<=0){if(this.lives<=0){this.phase='defeat';this.reason='Your commando is out of lives.';this.emit('defeat');}else{const base=this.entities.find(e=>e.type==='base'&&e.team>0&&e.hp>0);p.x=base?base.x+125:200;p.lane=base?.lane||0;p.y=this.ground(p.x,p.lane);p.hp=p.maxHp;p.alive=true;p.grounded=true;p.frozenUntil=p.thawUntil=0;p.invulnerable=3;p.vx=p.vy=0;p.death=null;p.deadAt=null;p.crouch=false;p.flash=p.recoil=p.hurt=0;p.hitReaction=null;p.shotAge=10;for(const id of this.loadout.filter(Boolean))this.ammo[id]=Number.isFinite(WEAPON_MAP[id].ammo)?Math.max(this.ammo[id]||0,Math.ceil(WEAPON_MAP[id].ammo*.35)):Infinity;this.emit('respawn');}}return;}
+  p.crouch=!!input.down&&p.grounded;const dir=(input.right?1:0)-(input.left?1:0);const speed=(p.crouch?75:230)*(p.frozenUntil>this.time?.48:1);
   p.vx+=(dir*speed-p.vx)*Math.min(1,dt*(dir?13:18));const oldX=p.x;p.x=clamp(p.x+p.vx*dt,145,WORLD_WIDTH-115);
   if(input.jump){
    if(p.grounded){p.vy=-670;p.jumpStartY=p.y;p.jumpOriginLane=p.lane;p.jumpTargetLane=p.lane;p.airTime=0;p.drillBoosts=0;p.climbing=false;p.grounded=false;this.emit('jump');}
@@ -346,6 +353,10 @@ export class Game {
    // A dedicated armor section reinforces each surviving HQ, even during
    // infantry formations. Later missions field heavy tanks and assault guns.
    for(const base of bases){const count=this.entities.filter(e=>e.team<0&&e.type==='unit'&&e.hp>0&&e.lane===base.lane).length;if(count<36){const armor=this.mission.id<2?(this.wave===0?5:6):this.wave%3===2?8:7;this.spawnUnit(armor,-1,base.lane,WORLD_WIDTH-245);if(this.mission.id>=2&&this.wave%2===1&&base.lane===this.wave%this.mission.lanes&&count<35)this.spawnUnit(6,-1,base.lane,WORLD_WIDTH-145);}}
+   if(this.wave%3===2){
+    const base=bases[Math.floor(this.wave/3)%bases.length];
+    specialistFormation(this,base.lane,base.x-280);
+   }
    this.wave++;
    // Wider sieges take longer to traverse. Keep full-strength formations, but
    // allow reinforcements time to march between the more widely spaced forts.
@@ -444,6 +455,11 @@ export class Game {
   if(['pistol','rifle','shotgun','hybrid'].includes(w.kind))this.casing(p,w.kind==='shotgun');
   if(w.kind==='melee'||w.kind==='drill'){
    for(const e of this.entities)if(e.hp>0&&e.team<0&&Math.abs(e.x-p.x)<w.range+e.w*.35&&Math.abs((e.y-e.h*.4)-(p.y-30))<100&&(e.x-p.x)*p.facing>-15){this.hit(e,w.damage,{team:1,kind:w.kind,structure:w.structure,shooter:'player'});this.spark(e.x,e.y-e.h*.45,'#f1d875',7);}
+   for(const d of this.devices){
+    if(d.lane!==p.lane||!shootableDevice(d,'player')||(d.x-p.x)*p.facing<-15)continue;
+    if(Math.abs(d.x-p.x)<w.range+d.w*.35&&Math.abs(d.y-d.h*.5-p.y+30)<65)
+     deviceImpact(this,d,w.damage,{team:1,kind:w.kind,shooter:'player',x:d.x,y:d.y});
+   }
    if(w.kind==='drill'&&!p.grounded&&(p.drillBoosts||0)<2){p.vy-=100;p.drillBoosts=(p.drillBoosts||0)+1;}this.emit(w.kind);return;
   }
   if(w.discharge){this.fireDischarge(x,y,p.aim,w);this.emit('shot',{kind:w.kind,player:true});return;}
@@ -456,9 +472,15 @@ export class Game {
  fireDischarge(x,y,angle,w){
   // ALX is a short, instantaneous multi-strand discharge, not a travelling bolt.
   const ex=x+Math.cos(angle)*w.range,ey=y+Math.sin(angle)*w.range;
-  const hits=this.entities.filter(e=>e.hp>0&&e.team<0).map(e=>({e,t:targetContact(e,x,y,ex,ey,true)})).filter(hit=>hit.t!==false).sort((a,b)=>a.t-b.t).slice(0,w.pierce||1);
+  const targets=this.entities.filter(e=>e.hp>0&&e.team<0).concat(this.devices.filter(d=>shootableDevice(d,'player')));
+  const hits=targets.map(e=>({e,t:targetContact(e,x,y,ex,ey,true)})).filter(hit=>hit.t!==false).sort((a,b)=>a.t-b.t).slice(0,w.pierce||1);
   let length=w.range;
-  for(const {e,t} of hits){const ix=x+(ex-x)*t,iy=y+(ey-y)*t;this.interruptLauncher(e,ix,iy);this.hit(e,w.damage,{team:1,kind:'electric',structure:w.structure,shooter:'player',vx:Math.cos(angle),x:ix,y:iy});this.spark(ix,iy,'#dffaff',8);if(isFort(e)||hits.length===(w.pierce||1)&&e===hits.at(-1).e){length=w.range*t;break;}}
+  for(const {e,t} of hits){const ix=x+(ex-x)*t,iy=y+(ey-y)*t;
+   if(e.type==='device'){
+    deviceImpact(this,e,w.damage,{team:1,shooter:'player',kind:'electric',x:ix,y:iy});
+    length=w.range*t;break;
+   }
+   this.interruptLauncher(e,ix,iy);this.hit(e,w.damage,{team:1,kind:'electric',structure:w.structure,shooter:'player',vx:Math.cos(angle),x:ix,y:iy});this.spark(ix,iy,'#dffaff',8);if(isFort(e)||hits.length===(w.pierce||1)&&e===hits.at(-1).e){length=w.range*t;break;}}
   this.discharges.push({x,y,angle,length,age:0,life:.11,seed:this.cosmeticRandom()*100});
  }
  addBullet({x,y,angle,speed,range=500,...properties}){
@@ -546,6 +568,7 @@ export class Game {
    }
    amount*=shot.structure??.22;const [left,top,right,bottom]=hitBox(e);this.impacts.push({x:clamp(shot.x??e.x,left,right),y:clamp(shot.y??e.y-e.h*.6,top,bottom),kind:shot.kind,feedback,dir:Math.sign((shot.x??this.player.x)-e.x)||1,age:0});}
   else if(e.type!=='player'&&e.sprite>=2&&['pistol','rifle','shotgun','heavy-bullet'].includes(shot.kind))amount*=.62;
+  interruptRider(this,e,amount,shot);
   return this.damage(e,amount,shot.team,shot.shooter,shot);
  }
  updateBullets(dt){
@@ -560,9 +583,18 @@ export class Game {
    b.x+=b.vx*dt*fraction;b.y+=b.vy*dt*fraction;b.travel=(b.travel||0)+distance*fraction;
    const hits=[];
    for(const e of targets){if(e.team===b.team||e.hp<=0||b.hitIds.includes(e.id)||b.lane!=null&&e.lane!==b.lane)continue;const t=targetContact(e,b.px,b.py,b.x,b.y,b.shooter==='player');if(t!==false)hits.push({e,t});}
+   if(b.team===1)for(const e of this.devices){
+    if(!shootableDevice(e,b.shooter)||(b.lane!=null&&b.lane!==e.lane))continue;
+    const t=segmentHit(b.px,b.py,b.x,b.y,...hitBox(e));
+    if(t!==false)hits.push({e,t});
+   }
    hits.sort((a,c)=>a.t-c.t);
    for(const {e,t} of hits){
     const x=b.px+(b.x-b.px)*t,y=b.py+(b.y-b.py)*t;
+    if(e.type==='device'){
+     if(!activeDevice(e))continue;
+     deviceImpact(this,e,b.damage,{...b,x,y});b.x=x;b.y=y;b.life=0;break;
+    }
     const stop=isFort(e)||!b.pierce||b.hitIds.length+1>=b.pierce;
     if(b.shooter==='player')this.interruptLauncher(e,x,y);
     if(b.splash)this.explode(x,y,b.splash,b.damage,b.team,b.kind==='flame',b);
