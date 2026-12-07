@@ -1,4 +1,5 @@
 import {pathToFileURL} from 'node:url';
+import {launcherOpen,launcherPort} from '../dist/fortification-rig.js';
 import {Game} from '../dist/simulation.js';
 import {WEAPON_MAP,UNITS,WORLD_WIDTH,FORT_LAYOUT} from '../dist/data.js';
 
@@ -8,7 +9,7 @@ export function playPassiveArmy(mission,{difficulty='regular',seed=91,maxTime=12
  return {difficulty,army:true,passive:true,remainingFunds,...g.snapshot(),mission:mission+1,lives:g.lives};
 }
 
-export function playMission(mission,{difficulty='regular',army=true,seed=91,maxTime=1200,onStep=null}={}){
+export function playMission(mission,{difficulty='regular',army=true,seed=91,maxTime=1200,onStep=null,interruptAim='body'}={}){
  const g=new Game(seed).start(mission,difficulty);let lastDeploy=-10,lastJump=-10,lastFront=0,focusLane=0;const dt=1/60;let samurai;
  for(let frame=0;frame<60*maxTime&&g.phase==='playing';frame++){
   const p=g.player;
@@ -51,7 +52,19 @@ export function playMission(mission,{difficulty='regular',army=true,seed=91,maxT
   if(!p.grounded&&p.lane<desiredLane&&!p.climbing&&p.airTime>=.12&&p.airTime<.16)jump=true;
   const danger=!!rocket||g.bullets.some(b=>b.team<0&&b.lane===p.lane&&(p.x-b.x)*b.vx>0&&Math.abs(b.x-p.x)<145&&b.y>p.y-70&&b.y<p.y+5);
   if(danger&&p.grounded&&g.time-lastJump>1){jump=true;lastJump=g.time;}
-  const dx=target.x-p.x,aimY=target.y-target.h*.55-(g.weapon.gravity||0)*Math.pow(Math.abs(dx)/g.weapon.speed,2)*.5;
+  // Lead ordinary shots toward the visible cap after a human-scale reaction time.
+  let aimX=target.x,aimHeight=target.y-target.h*.55;
+  if(interruptAim!=='body'){
+   const siege=living.find(e=>e.lane===p.lane&&launcherOpen(e)&&
+    e.attack.timer<=(interruptAim==='precise'?.68:.48)&&
+    Math.abs(e.x-p.x)<g.weapon.range+e.w*.5);
+   if(siege){
+    const port=launcherPort(siege);
+    const error=interruptAim==='precise'?3:26;
+    aimX=port.x;aimHeight=port.y+error*Math.sin(frame*.031+seed);
+   }
+  }
+  const dx=aimX-p.x,aimY=aimHeight-(g.weapon.gravity||0)*Math.pow(Math.abs(dx)/g.weapon.speed,2)*.5;
   // Select the least useful slot before walking over a replacement pickup.
   const incoming=g.pickups.find(item=>item.type==='weapon'&&item.delay<=dt&&!g.loadout.includes(item.weapon)&&Math.hypot(item.x-p.x,item.y-p.y+24)<60);
   if(incoming&&g.loadout.every(Boolean)){
@@ -59,7 +72,8 @@ export function playMission(mission,{difficulty='regular',army=true,seed=91,maxT
    const value=w=>g.ammo[w.id]<=0?0:w.kind==='drill'?1:w.damage*w.pellets/w.rate*(w.structure+.25)*w.range/410;
    retained.sort((a,b)=>value(a.w)-value(b.w));g.weaponSlot=retained[0].i;
   }
-  g.update(dt,{right:p.x<desired-10,left:p.x>desired+18,down:(danger||Math.abs(p.x-desired)<25)&&!jump&&!collecting,jump,fire:!!enemy&&Math.hypot(dx,aimY-(p.y-p.h*.68))<g.weapon.range+target.w*.42+25,aimX:target.x,aimY});
+  g.update(dt,{right:p.x<desired-10,left:p.x>desired+18,down:(danger||Math.abs(p.x-desired)<25)&&!jump&&!collecting,jump,fire:!!enemy&&Math.hypot(dx,aimY-(p.y-p.h*.68))<g.weapon.range+target.w*.42+25,aimX,aimY});
+  if(incoming && g.weaponSwapOffer()===incoming)g.acceptWeaponSwap(incoming);
   if(g.samuraiSpawned && !samurai)samurai=g.entities.find(e=>e.duel);
   onStep?.(g,frame);
  }

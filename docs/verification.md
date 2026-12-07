@@ -30,6 +30,16 @@ In Mission 3 practice mode, selecting wheeled armor and pressing Space once depl
 
 The balance check compares the commando's damage to combat on their current front, plus any shots they land across fronts. Allied damage elsewhere still counts toward the army's campaign total. Every supported victory must spend some money earned in combat on reinforcements, and an opening wave left unattended must lose each Regular mission. In the 40 simulated playthroughs, supported runs won 10/10 on Recruit, 10/10 on Regular and 6/10 on Veteran. All five solo runs and all five unattended runs lost. The lowest commando share on their active front in a winning run was 28.6%.
 
+### Siege interrupts, repair trucks and weapon swaps
+
+A direct player shot at the exposed gold cap can cancel an enemy siege tower's rocket volley during the final 0.85 seconds of its wind-up. The jam lasts for the tower's normal 3.3-second recovery. Its next volley is shielded until it finishes. The cap uses the same world coordinates for aiming, collision and drawing. Tests cover both directions, direct rockets, the ALX beam, nearby explosions, allied fire and the protected volley.
+
+Run `node scripts/interrupt-balance.mjs` to compare three aiming policies with seeds 42 and 91. In the one-minute encounter the commando has a rifle, a fixed firing position and replenished health and ammunition. Each tower fired 11 volleys against body aim, 7–8 against approximate aim and 6 against precise aim. The campaign trials use regular mission resources. Across missions 1–3 on Regular, each policy won its six runs. Mean clear times were 207, 198 and 200 seconds respectively. A body shot policy can still land a stray pellet on an exposed cap. On the Veteran finale, body aim won one of two runs and both cap-aiming policies won two. The approximate policy scored zero jams in those two wins. These small samples distinguish aim timing from overall outcomes only in the controlled encounter.
+
+Military Complex sends a repair crew from a living enemy HQ to a damaged tower on a different front from the player. The wrench on the map shows the outbound truck and stays visible during the four-second repair. One delivery restores up to 18% of the tower's maximum health. Both interception and successful delivery were exercised. A browser test with a filled rack confirmed that pressing R and clicking the offer each exchanged the named guns and returned focus to the battlefield.
+
+An initial campaign run cleared missions 4 and 5 solo on Regular, including a final mission with zero jams. Unsupported player shots against an enemy HQ now deal 45% of normal structure damage (previously 65%). Same-front army support restores full damage. Veteran reinforcement and counterattack intervals use a multiplier of 1.16 (previously 1.24). The final 40-run suite passed. Supported runs cleared 10/10 on Recruit, 10/10 on Regular and 9/10 on Veteran, up from 6/10 on Veteran before this revision. All five Regular solo and all five unattended runs lost.
+
 ## Earlier releases
 
 Verified 15 September 2026. Run `npm test`, `npm run check` and `npm run balance:check` from the project directory.

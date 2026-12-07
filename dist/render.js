@@ -3,7 +3,7 @@ import {art,drawSprite,rectFor,drawMenu,cropSprite} from './assets.js';
 import {WEAPON_MAP,UNITS,VIEW,WORLD_WIDTH,formatMoney} from './data.js';
 import {clamp,segmentHit,hitBox} from './simulation.js';
 import {drawInfantry,drawArticulatedDeath,drawHeldWeapon,muzzleFlash} from './actor-renderer.js';
-import {towerPose,fortificationPieces} from './fortification-rig.js';
+import {towerPose,fortificationPieces,launcherPort,launcherOpen} from './fortification-rig.js';
 import {vehiclePose,vehiclePieces} from './vehicle-rig.js';
 import {drawDischarge,drawProjectile,drawImpact,drawPaintedBlast} from './weapon-effects.js';
 import {weaponPanelHit,WEAPON_PANEL} from './combat-geometry.js';
@@ -74,9 +74,20 @@ export class Renderer {
    const bob=braced?4:e.vx?Math.sin(e.frame*2)*1.2:0;
    let height=e.h;if(dead){height*=1-clamp(age/.8,0,1)*.30;c.filter='grayscale(.8) brightness(.48)';c.globalAlpha=clamp(6-age,0,1);}
    if(braced&&!dead)height*=.96;
-   const rigged=!dead&&vehiclePose(e);
+   const rigged=!dead&&e.role!=='repair'&&vehiclePose(e);
    c.save();c.translate(dead&&e.death?e.death.x:e.x,dead&&e.death?e.death.y:e.y+bob);if(dead&&e.death)c.rotate(e.death.angle);if(e.facing<0)c.scale(-1,1);
-   if(rigged){const {base}=vehiclePieces(e.sprite,cropSprite);c.drawImage(base,-e.w/2,-height,e.w,height);}
+   if(e.role==='repair'){
+    const {base}=vehiclePieces(e.sprite,cropSprite);
+    c.drawImage(base,-e.w/2,-height,e.w,height);
+    // Field workshop on the painted six-wheel chassis.
+    const box=c.createLinearGradient(0,-height,0,0);
+    box.addColorStop(0,'#969276');box.addColorStop(.45,'#635f49');box.addColorStop(1,'#373b32');
+    c.fillStyle=box;c.strokeStyle='#302d24';c.lineWidth=2;
+    c.fillRect(-45,-height*.84,53,31);c.strokeRect(-45,-height*.84,53,31);
+    c.fillStyle='#443f31';for(let i=0;i<3;i++)c.fillRect(-41,-height*.78+i*5,15,2);
+    this.wrench(-10,-height*.60,8,'#f4d185');
+    c.fillStyle='#e1aa4d';c.fillRect(15,-height*.88,7,5);
+   }else if(rigged){const {base}=vehiclePieces(e.sprite,cropSprite);c.drawImage(base,-e.w/2,-height,e.w,height);}
    else{
    const im=cropSprite('vehicles',e.sprite);if(!dead&&e.recoil>0&&e.sprite>=2&&!e.air){const cut=im.height*.52;c.drawImage(im,0,cut,im.width,im.height-cut,-e.w/2,-height*.48,e.w,height*.48);c.drawImage(im,0,0,im.width,cut,-e.w/2-e.recoil*5,-height,e.w,height*.52);}
    else c.drawImage(im,-e.w/2,-height,e.w,height);}
@@ -88,8 +99,34 @@ export class Renderer {
   c.restore();
   if(dead)return;
   if(e.duel)this.samuraiArmor(g,e);
+  if(e.type==='turret' && e.team<0 && e.pattern==='siege'){
+   const open=launcherOpen(e),jammed=e.jammedUntil>g.time;
+   if(open||jammed||e.guardedVolley){
+    const port=launcherPort(e);
+    c.save();c.translate(port.x,port.y);c.beginPath();c.arc(0,0,port.radius,0,Math.PI*2);
+    c.fillStyle=open?'#713a1a':'#403f37';c.fill();c.lineWidth=2;
+    c.strokeStyle=open?'#ffe891':'#a9afa5';c.stroke();
+    if(open){
+     c.shadowColor='#ffb72c';c.shadowBlur=9;c.fillStyle='#fff2ad';
+     c.fillRect(-4,-4,8,8);
+     c.strokeStyle='#ffd263';c.beginPath();c.arc(0,0,port.radius+4,e.attack.timer*8,e.attack.timer*8+Math.PI*1.5);c.stroke();
+    }else{
+     c.strokeStyle=jammed?'#91f1e3':'#aeb6af';c.lineWidth=3;c.beginPath();
+     c.moveTo(-5,-5);c.lineTo(5,5);c.moveTo(-5,5);c.lineTo(5,-5);c.stroke();
+    }
+    c.restore();
+   }
+  }
+  if(e.role==='repair' && e.repairStage==='service'){
+   const tower=g.entities.find(t=>t.id===e.targetId && t.hp>0);
+   if(tower){
+    const tipX=tower.x+tower.w*.5,tipY=tower.y-26;
+    c.save();c.strokeStyle='#fad576';c.lineWidth=2;c.beginPath();c.moveTo(e.x-e.w*.32,e.y-32);c.lineTo(tipX,tipY);c.stroke();
+    c.translate(tipX,tipY);c.rotate(g.time*12);c.fillStyle='#fff0a4';c.fillRect(-5,-1,10,2);c.fillRect(-1,-5,2,10);c.restore();
+   }
+  }
   if(e.healing){const target=g.entities.find(t=>t.id===e.healing.targetId&&t.hp>0);if(target){c.save();c.strokeStyle='#92dfaacc';c.lineWidth=3;c.setLineDash([5,6]);c.lineDashOffset=-g.time*35;c.beginPath();c.moveTo(e.x,e.y-e.h*.6);c.lineTo(target.x,target.y-target.h*.5);c.stroke();c.restore();}}
-  if(e.attack&&e.attack.shot===0){const m=g.muzzle(e),charge=1-e.attack.timer/e.attack.totalWindup;
+  if(e.attack&&e.attack.shot===0&&!launcherOpen(e)){const m=g.muzzle(e),charge=1-e.attack.timer/e.attack.totalWindup;
    if(e.role==='marksman'){
     const ex=m.x+Math.cos(e.attack.angle)*e.range,ey=m.y+Math.sin(e.attack.angle)*e.range;
     let fraction=1;for(const target of [...g.entities,g.player]){if(target.hp<=0||target.team===e.team||target.lane!==e.lane)continue;const hit=segmentHit(m.x,m.y,ex,ey,...hitBox(target));if(hit!==false)fraction=Math.min(fraction,hit);}
@@ -174,6 +211,10 @@ export class Renderer {
   const key=name+'/'+index+'/'+color;if(this.mapIcons.has(key))return this.mapIcons.get(key);
   const sprite=cropSprite(name,index),icon=document.createElement('canvas');icon.width=sprite.width;icon.height=sprite.height;const c=icon.getContext('2d');c.drawImage(sprite,0,0);c.globalCompositeOperation='source-in';c.fillStyle=color;c.fillRect(0,0,icon.width,icon.height);this.mapIcons.set(key,icon);return icon;
  }
+ wrench(x,y,r,color){
+  const c=this.ctx;c.save();c.translate(x,y);c.rotate(.68);c.strokeStyle=color;c.lineWidth=r*.46;c.lineCap='round';
+  c.beginPath();c.moveTo(0,-r*.1);c.lineTo(0,r*.8);c.stroke();c.beginPath();c.arc(0,-r*.5,r*.42,-.45,Math.PI+.45);c.stroke();c.restore();
+ }
  minimap(g){
   const c=this.ctx,x=685,y=12,w=326,h=86;this.panel(x,y,w,h,'#1b2927');c.save();c.beginPath();c.rect(x+3,y+3,w-6,h-6);c.clip();
   const mx=wx=>x+9+wx/WORLD_WIDTH*(w-18),groundY=(wx,lane)=>y+h-9-lane*24+(g.ground(wx,lane)-g.ground(0,lane))*.045;
@@ -187,6 +228,10 @@ export class Renderer {
      if(alive&&e.hp<e.maxHp){c.fillStyle='#19231a';c.fillRect(px-iw/2,py+1,iw,2);c.fillStyle=col;c.fillRect(px-iw/2,py+1,iw*e.hp/e.maxHp,2);}
     }else if(alive){c.fillStyle=col;if(e.air){c.beginPath();c.moveTo(px-4,py-10);c.lineTo(px+4,py-10);c.lineTo(px,py-14);c.closePath();c.fill();}else if(e.sprite>=0){c.fillRect(px-3,py-4,6,3);c.fillRect(px-1,py-6,3,2);}else{c.fillRect(px-1,py-5,2,5);}}
    }
+  }
+  for(const truck of g.entities)if(truck.role==='repair' && truck.hp>0 && truck.repairStage!=='return'){
+   const x=mx(truck.x),y=groundY(truck.x,truck.lane)-12;
+   c.fillStyle='#3a3021';c.fillRect(x-8,y-8,16,16);this.wrench(x,y,7,'#ffdd85');
   }
   // Draw bosses after all army icons so a crowded front cannot hide the marker.
   for(const e of g.entities)if(e.type==='boss'&&e.hp>0){const px=mx(e.x),py=groundY(e.x,e.lane);c.fillStyle='#381c19';c.fillRect(px-7,py-18,14,18);c.strokeStyle='#ff9875';c.lineWidth=1.5;c.strokeRect(px-7,py-18,14,18);this.text('B',px,py-4,15,'#ffd3a7','center',800);}

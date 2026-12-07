@@ -103,6 +103,8 @@ export class AudioEngine {
    if(e.feedback==='deflect'){this.tone(1890,.06,'triangle',.22,t,this.fxBus,980);this.tone(2650,.035,'sine',.09,t,this.fxBus,1540);}
    else{this.hiss(.12,.30,1050,t);this.tone(140,.16,'triangle',.32,t,this.fxBus,47);}
   }
+  else if(e.type==='launcherJam'){this.hiss(.11,.22,1800,t);this.tone(560,.14,'triangle',.24,t,this.fxBus,110);}
+  else if(e.type==='repairDispatch'){this.tone(495,.08,'sine',.2,t);this.tone(660,.12,'sine',.18,t+.12);}
   else if(e.type==='samuraiShift'){this.hiss(.3,.34,1600,t);this.tone(115,.36,'sawtooth',.21,t,this.fxBus,44);}
   else if(e.type==='missileWarning'){
    if(t-this.lastWarning<1.3)return;

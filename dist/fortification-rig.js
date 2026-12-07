@@ -42,3 +42,14 @@ export function fortificationPieces(index,cropSprite){
  }
  const result={base,gun};pieces.set(index,result);return result;
 }
+
+// The service cap opens at the forward edge of the middle launch tube.
+// Its lip projects past the fort collider so aimed rounds can reach it.
+export function launcherOpen(e){
+ return e.hp>0 && e.team<0 && e.type==='turret' && e.pattern==='siege' &&
+  !e.guardedVolley && e.attack?.shot===0 && e.attack.timer<=.85;
+}
+export function launcherPort(e){
+ const pose=towerPose(e,e.aim,1), side=Math.cos(pose.angle)<0?-1:1;
+ return {x:e.x+side*Math.max(pose.w*.46+4,Math.abs(pose.muzzle.x-e.x)),y:pose.muzzle.y,radius:11};
+}

@@ -1,10 +1,11 @@
 import {samuraiPort,portContact,updateSamurai} from './samurai.js';
 import {WEAPON_MAP, UNITS, BOSSES, MISSIONS, DIFFICULTY, WORLD_WIDTH, FORT_LAYOUT, ENEMIES, LANE_HEIGHT, DOUBLE_TAP_WINDOW, GRAVITY, INVENTORY_SIZE, ENEMY_FORMATIONS, TOWER_ATTACKS, ALLIED_ARMOR_DAMAGE, CAMPAIGN_THREAT, fortificationStats} from './data.js';
 import {weaponPose} from './combat-geometry.js';
-import {towerPose,fortificationWidth} from './fortification-rig.js';
+import {towerPose,fortificationWidth,launcherOpen,launcherPort} from './fortification-rig.js';
 import {vehiclePose} from './vehicle-rig.js';
 import {firingProfile} from './weapon-effects.js';
 import {beginDeath,advanceDeath} from './death-animation.js';
+import {dispatchRepairTruck,moveRepairTruck} from './repair-truck.js';
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export function segmentHit(x0,y0,x1,y1,left,top,right,bottom){
  let lo=0,hi=1;const dx=x1-x0,dy=y1-y0;
@@ -17,10 +18,11 @@ export function hitBox(e){
  const halfWidth=isFort(e)?fortificationWidth(e)*.46:e.w*.42;
  return [e.x-halfWidth,e.y-e.h*(e.crouch?.74:1),e.x+halfWidth,e.y];
 }
-function targetContact(e,x,y,endX,endY){
+function targetContact(e,x,y,endX,endY,playerShot=false){
  const body=segmentHit(x,y,endX,endY,...hitBox(e));
- if(e.duel?.stage!=='recovery')return body;
- const port=portContact(x,y,endX,endY,samuraiPort(e));
+ const plate=e.duel?.stage==='recovery'?samuraiPort(e):playerShot&&launcherOpen(e)?launcherPort(e):null;
+ if(!plate)return body;
+ const port=portContact(x,y,endX,endY,plate);
  if(port===false)return body;
  return body===false?port:Math.min(body,port);
 }
@@ -32,7 +34,8 @@ export class Game {
  start(index=0,difficulty='regular',character=0){
   this.mission=MISSIONS[clamp(index,0,4)];this.difficulty=DIFFICULTY[difficulty]||DIFFICULTY.regular;this.character=character;this.phase='playing';this.reason=null;this.time=0;this.nextId=1;this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.events=[];this.money=this.mission.money;this.score=0;this.lives=3;this.selectedUnit=-1;this.deployCooldown=0;this.enemyTimer=3;this.bossTimer=this.bossInterval();this.bossCursor=0;this.bossCount=0;this.wave=0;this.rewardKills=0;this.weaponDrops=0;this.samuraiSpawned=false;this.respawnTimer=0;this.screenShake=0;this.banner={text:'MISSION START',detail:this.mission.setting,t:3};this.stats={kills:0,deployments:0,unitsDeployed:0,earned:0,damage:0,playerDamage:0,armyDamage:0,defenseDamage:0,offFrontAlliedDamage:0,weaponsCollected:0};
   this.loadout=['knife',...this.mission.loadout.slice(0,2),null,null,null];this.ammo=Object.fromEntries(this.loadout.filter(Boolean).map(id=>[id,WEAPON_MAP[id].ammo]));this.weaponSlot=2;
-  this.threat=CAMPAIGN_THREAT[this.mission.id];this.discharges=[];this.impacts=[];this.delayed=[];this.healthBeat=0;this.effectSeed=this.seed^0x51f15e;this.counterTimers=Array(this.mission.lanes).fill(20);this.stats.counterattacks=0;
+  this.threat=CAMPAIGN_THREAT[this.mission.id];this.discharges=[];this.impacts=[];this.delayed=[];this.healthBeat=0;this.effectSeed=this.seed^0x51f15e;this.counterTimers=Array(this.mission.lanes).fill(20);this.stats.counterattacks=0;this.repairTimer=25;
+  Object.assign(this.stats,{launcherJams:0,siegeVolleys:0,repairSorties:0,repairsCompleted:0});
   this.player={id:0,team:1,type:'player',x:235,y:this.ground(235),vx:0,vy:0,w:43,h:88,hp:440+this.mission.id*80,maxHp:440+this.mission.id*80,facing:1,lane:0,grounded:true,drop:0,invulnerable:2,cooldown:0,frame:0,flash:0,recoil:0,hurt:0,crouch:false,alive:true};
   this.camera={x:0,y:this.player.y-450};
   for(let lane=0;lane<this.mission.lanes;lane++)for(const team of [1,-1]){
@@ -104,7 +107,7 @@ export class Game {
   if(!enemyBases.length&&(this.mission.id!==4||(this.samuraiSpawned&&!finalAlive))){this.phase='victory';this.emit('victory');}
   if(!this.entities.some(e=>e.type==='base'&&e.team>0&&e.hp>0)){this.phase='defeat';this.reason='Your headquarters have fallen.';this.emit('defeat');}
   // Bound debris only. A large army must never evict a live headquarters.
-  const wrecks=this.entities.filter(e=>e.hp<=0&&this.time-(e.deadAt??0)<6).slice(-60);
+  const wrecks=this.entities.filter(e=>e.hp<=0&&!e.departed&&this.time-(e.deadAt??0)<6).slice(-60);
   this.entities=this.entities.filter(e=>e.hp>0).concat(wrecks);
   this.updateCamera(dt);
  }
@@ -134,6 +137,7 @@ export class Game {
  }
  updateEntity(e,targets,dt){
   e.cooldown-=dt;e.flash=Math.max(0,e.flash-dt);e.recoil=Math.max(0,(e.recoil||0)-dt*7);e.shotAge=(e.shotAge??10)+dt;e.hurt=Math.max(0,(e.hurt||0)-dt);e.frame=(e.frame||0)+dt*9;e.vx=0;
+  if(e.role==='repair'){moveRepairTruck(this,e,dt);return;}
   if(e.role==='mine'){this.updateMine(e,targets,dt);return;}
   e.boostTime=Math.max(0,(e.boostTime||0)-dt);e.retreatTime=Math.max(0,(e.retreatTime||0)-dt);e.mineCooldown=Math.max(0,(e.mineCooldown||0)-dt);
   if(e.role==='raider')e.crouch=e.boostTime<=0;
@@ -173,9 +177,10 @@ export class Game {
    e.attack.timer-=dt;
    if(e.attack.timer<=0){
     // Infantry volleys and player-targeted bursts keep their committed aim.
+    if(e.attack.shot===0 && e.type==='turret' && e.pattern==='siege' && e.team<0)this.stats.siegeVolleys++;
     this.fireEntity(e,e.attack.target,e.attack.angle,e.attack.shot);
     e.attack.shot++;e.attack.remaining--;
-    if(e.attack.remaining<=0){e.attack=null;e.cooldown=e.rate;e.attackCycle=(e.attackCycle||0)+1;}else e.attack.timer=e.burstGap||.13;
+    if(e.attack.remaining<=0){if(e.guardedVolley)e.guardedVolley=false;e.attack=null;e.cooldown=e.rate;e.attackCycle=(e.attackCycle||0)+1;}else e.attack.timer=e.burstGap||.13;
    }
   }else if(target){
    e.facing=target.x>=e.x?1:-1;
@@ -291,7 +296,22 @@ export class Game {
    if(p.vy>=0&&p.drop<=0){for(let lane=Math.min(p.jumpTargetLane??p.lane,this.mission.lanes-1);lane>=0;lane--){const y=this.ground(p.x,lane);if(prevY<=y+3&&p.y>=y){p.y=y;p.vy=0;p.grounded=true;p.lane=lane;p.climbing=false;p.jumpTargetLane=lane;break;}}}
   }
   if(p.y>1000){p.y=this.ground(p.x);p.lane=0;p.grounded=true;p.vy=0;}
-  if(input.aimX!==undefined){p.facing=input.aimX>=p.x?1:-1;p.aim=Math.atan2(input.aimY-(p.y-p.h*(p.crouch?.49:.70)),input.aimX-p.x);}else p.aim=p.facing>0?0:Math.PI;
+  if(input.aimX!==undefined){
+   p.facing=input.aimX>=p.x?1:-1;
+   p.aim=Math.atan2(input.aimY-(p.y-p.h*(p.crouch?.49:.70)),input.aimX-p.x);
+   // At a launcher, the mouse needs pixel-accurate aim from the painted gun.
+   // Correct shoulder/muzzle parallax without snapping the cursor to the cap.
+   for(const tower of this.entities){
+    if(!launcherOpen(tower)||Math.abs(input.aimX-tower.x)>tower.h)continue;
+    const port=launcherPort(tower);
+    if(Math.hypot(input.aimX-port.x,input.aimY-port.y)>port.radius*3)continue;
+    for(let i=0;i<3;i++){
+     const m=weaponPose(p,this.weapon,p.aim).muzzle;
+     p.aim=Math.atan2(input.aimY-m.y,input.aimX-m.x);
+    }
+    break;
+   }
+  }else p.aim=p.facing>0?0:Math.PI;
   if(Math.abs(p.x-oldX)>.05)p.frame+=dt*12;else p.frame=0;
   if(input.fire&&p.cooldown<=0)this.firePlayer();
  }
@@ -322,6 +342,7 @@ export class Game {
    this.enemyTimer=Math.max(22,30-this.mission.id*.75-Math.floor(this.wave/8))*this.difficulty.wave*1.2*this.threat.wave;
    if(this.wave%8===0){this.banner={text:'ENEMY ARMY REINFORCED',detail:'ARMORED FORMATIONS INBOUND',t:2.5};this.emit('warning');}
   }
+  if(this.mission.id===2)dispatchRepairTruck(this,dt,bases);
   this.updateCounterattacks(dt,bases);
   const needsSamurai=this.mission.id===4&&!this.samuraiSpawned;
   if(this.bossTimer<=0&&(bases.length||needsSamurai)){
@@ -367,10 +388,29 @@ export class Game {
   this.pickups.push({x:e.x,y:this.ground(e.x,e.lane)-22,lane:e.lane,type:'weapon',weapon,life:90,delay:.35});
   this.toast('WEAPON DROP',e.x,e.y-e.h-35,'#ffe790');
  }
+ replacementSlot(){return this.weaponSlot>=2?this.weaponSlot:this.loadout.length-1;}
+ weaponSwapOffer(){
+  if(this.phase!=='playing'||!this.player.alive||this.loadout.includes(null))return null;
+  const p=this.player;
+  let nearest=null,best=Infinity;
+  for(const item of this.pickups){
+   if(item.type!=='weapon'||item.life<=0||item.delay>0||this.loadout.includes(item.weapon)||
+    (item.lane!=null && item.lane!==p.lane))continue;
+   const d=Math.hypot(p.x-item.x,p.y-24-item.y);
+   if(d<=57 && d<best){nearest=item;best=d;}
+  }
+  return nearest;
+ }
+ acceptWeaponSwap(item=this.weaponSwapOffer()){
+  if(!item||this.weaponSwapOffer()!==item)return false;
+  this.collectWeapon(item.weapon);
+  this.pickups.splice(this.pickups.indexOf(item),1);
+  this.emit('pickup');return true;
+ }
  collectWeapon(id){
   if(!WEAPON_MAP[id])return;
   let slot=this.loadout.indexOf(id);
-  if(slot<0){slot=this.loadout.findIndex((value,i)=>i>=2&&!value);if(slot<0)slot=this.weaponSlot>=2?this.weaponSlot:5;this.loadout[slot]=id;}
+  if(slot<0){slot=this.loadout.findIndex((value,i)=>i>=2&&!value);if(slot<0)slot=this.replacementSlot();this.loadout[slot]=id;}
   this.weaponSlot=slot;this.ammo[id]=WEAPON_MAP[id].ammo;this.stats.weaponsCollected++;
   this.toast(WEAPON_MAP[id].name.toUpperCase());this.emit('switch');
  }
@@ -392,9 +432,9 @@ export class Game {
  fireDischarge(x,y,angle,w){
   // ALX is a short, instantaneous multi-strand discharge, not a travelling bolt.
   const ex=x+Math.cos(angle)*w.range,ey=y+Math.sin(angle)*w.range;
-  const hits=this.entities.filter(e=>e.hp>0&&e.team<0).map(e=>({e,t:targetContact(e,x,y,ex,ey)})).filter(hit=>hit.t!==false).sort((a,b)=>a.t-b.t).slice(0,w.pierce||1);
+  const hits=this.entities.filter(e=>e.hp>0&&e.team<0).map(e=>({e,t:targetContact(e,x,y,ex,ey,true)})).filter(hit=>hit.t!==false).sort((a,b)=>a.t-b.t).slice(0,w.pierce||1);
   let length=w.range;
-  for(const {e,t} of hits){const ix=x+(ex-x)*t,iy=y+(ey-y)*t;this.hit(e,w.damage,{team:1,kind:'electric',structure:w.structure,shooter:'player',vx:Math.cos(angle),x:ix,y:iy});this.spark(ix,iy,'#dffaff',8);if(isFort(e)||hits.length===(w.pierce||1)&&e===hits.at(-1).e){length=w.range*t;break;}}
+  for(const {e,t} of hits){const ix=x+(ex-x)*t,iy=y+(ey-y)*t;this.interruptLauncher(e,ix,iy);this.hit(e,w.damage,{team:1,kind:'electric',structure:w.structure,shooter:'player',vx:Math.cos(angle),x:ix,y:iy});this.spark(ix,iy,'#dffaff',8);if(isFort(e)||hits.length===(w.pierce||1)&&e===hits.at(-1).e){length=w.range*t;break;}}
   this.discharges.push({x,y,angle,length,age:0,life:.11,seed:this.cosmeticRandom()*100});
  }
  addBullet({x,y,angle,speed,range=500,...properties}){
@@ -442,6 +482,17 @@ export class Game {
   }
   if(Math.abs(e.x-this.player.x)<700)this.emit('shot',{kind,player:false});
  }
+ interruptLauncher(tower,x,y){
+  if(!launcherOpen(tower))return;
+  const port=launcherPort(tower);
+  if(Math.hypot(x-port.x,y-port.y)>port.radius+.01)return;
+  tower.attack=null;tower.cooldown=tower.rate;tower.guardedVolley=true;
+  tower.jammedUntil=this.time+tower.rate;
+  this.stats.launcherJams++;
+  this.spark(port.x,port.y,'#91f1e3',8);
+  this.toast('LAUNCHER JAMMED',tower.x,tower.y-tower.h-24,'#b1f6e0');
+  this.emit('launcherJam');
+ }
  hit(e,amount,shot){
   if(amount<=0)return 0;
   if(shot.lane!=null&&e.lane!==shot.lane)return 0;
@@ -466,7 +517,7 @@ export class Game {
      ally.lane===e.lane && Math.abs(ally.x-e.x)<=e.range
     );
     feedback=supported?'breach':'deflect';
-    if(!supported)amount*=.65;
+    if(!supported)amount*=e.type==='base' ? .45 : .65;
     this.emit('fortHit',{feedback});
    }
    amount*=shot.structure??.22;const [left,top,right,bottom]=hitBox(e);this.impacts.push({x:clamp(shot.x??e.x,left,right),y:clamp(shot.y??e.y-e.h*.6,top,bottom),kind:shot.kind,feedback,dir:Math.sign((shot.x??this.player.x)-e.x)||1,age:0});}
@@ -484,11 +535,12 @@ export class Game {
    const distance=Math.hypot(b.vx,b.vy)*dt,remaining=(b.range??1000)-(b.travel||0),fraction=distance>0?Math.min(1,Math.max(0,remaining)/distance):0;
    b.x+=b.vx*dt*fraction;b.y+=b.vy*dt*fraction;b.travel=(b.travel||0)+distance*fraction;
    const hits=[];
-   for(const e of targets){if(e.team===b.team||e.hp<=0||b.hitIds.includes(e.id)||b.lane!=null&&e.lane!==b.lane)continue;const t=targetContact(e,b.px,b.py,b.x,b.y);if(t!==false)hits.push({e,t});}
+   for(const e of targets){if(e.team===b.team||e.hp<=0||b.hitIds.includes(e.id)||b.lane!=null&&e.lane!==b.lane)continue;const t=targetContact(e,b.px,b.py,b.x,b.y,b.shooter==='player');if(t!==false)hits.push({e,t});}
    hits.sort((a,c)=>a.t-c.t);
    for(const {e,t} of hits){
     const x=b.px+(b.x-b.px)*t,y=b.py+(b.y-b.py)*t;
     const stop=isFort(e)||!b.pierce||b.hitIds.length+1>=b.pierce;
+    if(b.shooter==='player')this.interruptLauncher(e,x,y);
     if(b.splash)this.explode(x,y,b.splash,b.damage,b.team,b.kind==='flame',b);
     else{this.hit(e,b.damage,{...b,x,y});if(!isFort(e)||b.shooter!=='player')this.spark(x,y,e.sprite>=2||isFort(e)?'#e7eef6':b.team>0?'#ffd866':'#e59053',isFort(e)?9:4);}
     b.hitIds.push(e.id);
@@ -547,10 +599,14 @@ export class Game {
   this.particles.push({x,y,vx:0,vy:0,life:small?.15:.62,max:small?.15:.62,r:r*.68,color:small?'#ff9f32':'#ffd57e',blast:true,paintedBlast:!small});if(!small){this.spark(x,y,'#f29b3e',10);if(Math.abs(x-this.player.x)<750){this.screenShake=Math.max(this.screenShake,2.5);this.emit('explosion',{large:false});}}
  }
  spark(x,y,color,count){for(let i=0;i<count;i++){const life=.2+this.cosmeticRandom()*.5;this.particles.push({x,y,vx:(this.cosmeticRandom()-.5)*180,vy:-this.cosmeticRandom()*140,life,max:life,r:2+this.cosmeticRandom()*4,color});}}
- updatePickups(dt){for(const item of this.pickups){item.life-=dt;item.delay=Math.max(0,(item.delay||0)-dt);if(!this.player.alive||item.delay>0)continue;const p=this.player;if(item.lane!=null&&item.lane!==p.lane||Math.hypot(p.x-item.x,p.y-24-item.y)>57)continue;
+ updatePickups(dt){for(const item of this.pickups){item.life-=dt;item.delay=Math.max(0,(item.delay||0)-dt);if(!this.player.alive||item.life<=0||item.delay>0)continue;const p=this.player;if(item.lane!=null&&item.lane!==p.lane||Math.hypot(p.x-item.x,p.y-24-item.y)>57)continue;
    if(item.type==='health'){p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.4);this.toast('HEALTH +40%',p.x,p.y-75,'#afea9b');}
    else if(item.type==='ammo'){let id=this.weapon.id;if(!Number.isFinite(WEAPON_MAP[id].ammo)||this.ammo[id]>=WEAPON_MAP[id].ammo)id=this.loadout.filter(Boolean).find(w=>Number.isFinite(WEAPON_MAP[w].ammo)&&this.ammo[w]<WEAPON_MAP[w].ammo)||this.weapon.id;this.ammo[id]=WEAPON_MAP[id].ammo;this.toast('AMMO REPLENISHED');}
-   else this.collectWeapon(item.weapon);
+   else if(this.loadout.includes(item.weapon)){
+    this.ammo[item.weapon]=WEAPON_MAP[item.weapon].ammo;
+    this.toast(WEAPON_MAP[item.weapon].name.toUpperCase()+' AMMO');
+   }else if(this.loadout.includes(null))this.collectWeapon(item.weapon);
+   else continue;
    item.life=0;this.emit('pickup');
   }this.pickups=this.pickups.filter(i=>i.life>0);}
  casing(e,shotgun=false){const life=.75;this.particles.push({x:e.x,y:e.y-e.h*.6,vx:-e.facing*(45+this.cosmeticRandom()*50),vy:-90-this.cosmeticRandom()*70,life,max:life,r:shotgun?4:2.4,color:shotgun?'#dc744b':'#e9c674',casing:true,angle:0,spin:12,lane:e.lane});}
