@@ -24,6 +24,12 @@ The Veteran victory on mission 5 in the earlier table became a defeat. The new s
 
 The results describe this scripted strategy and these seeds. Human difficulty, audio playback on different devices and cross-browser behavior require separate playtesting.
 
+### Reinforcements on every front
+
+In Mission 3 practice mode, selecting wheeled armor and pressing Space once deployed 51 troops and reduced funds from $65,000 to $45,000. The HUD showed 17 per front. Automated tests compare the exact roster on every front for each of the eleven tiers in all five missions. They also cover a cleared front, a front with a lost allied HQ, insufficient funds and repeat input during cooldown.
+
+The balance check compares the commando's damage to combat on their current front, plus any shots they land across fronts. Allied damage elsewhere still counts toward the army's campaign total. Every supported victory must spend some money earned in combat on reinforcements, and an opening wave left unattended must lose each Regular mission. In the 40 simulated playthroughs, supported runs won 10/10 on Recruit, 10/10 on Regular and 6/10 on Veteran. All five solo runs and all five unattended runs lost. The lowest commando share on their active front in a winning run was 28.6%.
+
 ## Earlier releases
 
 Verified 15 September 2026. Run `npm test`, `npm run check` and `npm run balance:check` from the project directory.

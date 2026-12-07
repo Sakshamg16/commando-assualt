@@ -5,11 +5,37 @@ import {MISSIONS,UNITS,WEAPONS,WEAPON_MAP,VIEW,WORLD_WIDTH,ENEMIES,LANE_HEIGHT,B
 import {deathFrame} from '../dist/death-animation.js';
 const step=(g,n,input={})=>{for(let i=0;i<n;i++)g.update(1/60,input);};
 test('all five missions create the correct fronts, funds, HQs, barbettes and weapons',()=>{for(const m of MISSIONS){const g=new Game().start(m.id);assert.equal(g.money,m.money);for(const team of [1,-1]){assert.equal(g.entities.filter(e=>e.type==='base'&&e.team===team).length,m.lanes);assert.equal(g.entities.filter(e=>e.type==='turret'&&e.team===team).length,m.lanes*4);}assert.deepEqual(g.loadout,['knife',...m.loadout.slice(0,2),null,null,null]);}});
-test('each reinforcement tier deploys every highlighted cohort for one wave price',()=>{for(let i=0;i<UNITS.length;i++){const g=new Game().start(2);g.money=UNITS[i].cost;const preview=g.deploymentPreview();assert.equal(preview.tier,i);assert.equal(g.dispatch(),true);assert.equal(g.money,0);const allies=g.entities.filter(e=>e.team>0&&e.type==='unit');assert.equal(allies.length,preview.units);for(let type=0;type<=i;type++)assert.equal(allies.filter(e=>e.unitIndex===type).length,UNITS[type].count);assert.equal(allies.some(e=>e.unitIndex>i),false);assert.ok(new Set(allies.map(e=>e.lane)).size>=2);assert.equal(g.stats.deployments,1);assert.equal(g.stats.unitsDeployed,preview.units);assert.equal(g.dispatch(i),false);}});
+test('each reinforcement tier sends its exact roster to every front for one purchase',()=>{
+ for(const mission of MISSIONS){
+  for(const [tier,unit] of UNITS.entries()){
+   const g=new Game().start(mission.id);
+   g.money=unit.cost;
+   const roster=UNITS.slice(0,tier+1).flatMap((u,type)=>Array(u.count).fill(type));
+   const total=roster.length*mission.lanes;
+   const preview=g.deploymentPreview();
+   assert.equal(preview.tier,tier);
+   assert.equal(preview.unitsPerFront,roster.length);
+   assert.equal(preview.units,total);
+   assert.equal(g.dispatch(),true);
+   assert.equal(g.money,0);
+   const troops=g.entities.filter(e=>e.team>0&&e.type==='unit');
+   for(let lane=0;lane<mission.lanes;lane++){
+    assert.deepEqual(troops.filter(e=>e.lane===lane).map(e=>e.unitIndex),roster);
+   }
+   assert.equal(troops.length,total);
+   g.money=unit.cost;
+   assert.equal(g.dispatch(),false);
+   assert.equal(g.money,unit.cost);
+   assert.equal(g.stats.deployments,1);
+   assert.equal(g.stats.unitsDeployed,total);
+   assert.equal(g.events.filter(e=>e.type==='deploy').length,1);
+  }
+ }
+});
 test('deployment rejects insufficient funds without mutating the battle',()=>{const g=new Game().start();g.money=999;const n=g.entities.length;assert.equal(g.dispatch(0),false);assert.equal(g.money,999);assert.equal(g.entities.length,n);});
 
 test('manual tier selection highlights and sends its full wave without spending on higher tiers',()=>{
- const g=new Game().start();g.money=75000;g.selectedUnit=2;assert.deepEqual(g.deploymentPreview(),{tier:2,cost:7500,types:3,units:9,affordable:true});
+ const g=new Game().start();g.money=75000;g.selectedUnit=2;assert.deepEqual(g.deploymentPreview(),{tier:2,cost:7500,types:3,fronts:1,unitsPerFront:9,units:9,affordable:true});
  assert.equal(g.dispatch(),true);assert.equal(g.money,67500);assert.equal(g.entities.filter(e=>e.team>0&&e.type==='unit').length,9);
  g.money=7000;assert.equal(g.deploymentPreview().affordable,false);
 });
@@ -196,9 +222,41 @@ test('the large weapon selector exposes all six slots without treating the battl
  for(let i=0;i<6;i++)assert.deepEqual(weaponPanelHit(360+i%2*161,130+Math.floor(i/2)*68,true),{slot:i});assert.equal(weaponPanelHit(800,350,true),null);
 });
 
-test('new waves reinforce active fronts without transferring existing troops',()=>{
- const g=new Game().start(2);const existing=g.spawnUnit(7,1,0,1600);for(const e of g.entities)if(e.team<0&&e.lane===0)e.hp=0;g.money=20000;
- assert.equal(g.dispatch(5),true);assert.equal(existing.lane,0);const wave=g.entities.filter(e=>e.team>0&&e.type==='unit'&&e!==existing);assert.ok(wave.every(e=>e.lane===1||e.lane===2));assert.equal(wave.length,17);
+test('damage from distant allied fronts is counted at the time of the hit',()=>{
+ const g=new Game().start(2);
+ const target=g.entities.find(e=>e.team<0&&e.type==='base'&&e.lane===2);
+ g.damage(target,10,1,'unit');
+ g.damage(target,20,1,'turret');
+ g.damage(target,5,1,'player');
+ g.player.lane=2;
+ g.damage(target,40,1,'unit');
+ assert.equal(g.stats.damage,75);
+ assert.equal(g.stats.playerDamage,5);
+ assert.equal(g.stats.armyDamage,50);
+ assert.equal(g.stats.offFrontAlliedDamage,30);
+});
+
+test('a manual wave reaches quiet and contested fronts and leaves existing troops in place',()=>{
+ const g=new Game().start(2);
+ const existing=g.spawnUnit(7,1,1,1600);
+ for(const e of g.entities){
+  if(e.team<0&&e.lane===0 || e.team>0&&e.type==='base'&&e.lane===2)e.hp=0;
+ }
+ g.money=75000;
+ g.selectedUnit=5;
+ assert.equal(g.dispatch(),true);
+ assert.equal(g.money,75000-UNITS[5].cost);
+ assert.equal(existing.lane,1);
+ assert.equal(existing.x,1600);
+ const wave=g.entities.filter(e=>e.team>0&&e.type==='unit'&&e!==existing);
+ assert.equal(wave.length,51);
+ for(let lane=0;lane<3;lane++){
+  const onFront=wave.filter(e=>e.lane===lane);
+  assert.equal(onFront.length,17);
+  for(let type=0;type<=5;type++){
+   assert.equal(onFront.filter(e=>e.unitIndex===type).length,UNITS[type].count);
+  }
+ }
 });
 
 test('expanded battlefields give both armies separated, mirrored fortifications',()=>{

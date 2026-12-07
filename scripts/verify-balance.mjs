@@ -45,8 +45,13 @@ for (const r of results) {
         label + ' must encounter both Samurai patterns before victory');
     }
     assert.ok(r.alliedHQ > 0);
-    assert.ok(r.deployments > 1 && r.playerDamage > r.damage * .2 && r.armyDamage > r.damage * .3,
+    // A full allied wave fights simultaneously on every front. Compare the
+    // commando's output to the damage they and their local support deal.
+    const damageWithCommando = r.damage - r.offFrontAlliedDamage;
+    assert.ok(r.playerDamage > damageWithCommando * .2 && r.armyDamage > r.damage * .3,
       label + ' cleared without participation from both commando and army');
+    assert.ok(r.deployments > 1 && r.earned > r.money,
+      label + ' cleared without spending combat rewards on reinforcements');
   }
 }
 const wins = difficulty => results.filter(r => r.difficulty === difficulty && r.army && !r.passive && r.phase === 'victory');

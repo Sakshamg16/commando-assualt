@@ -30,7 +30,7 @@ export class Game {
  cosmeticRandom(){this.effectSeed=(Math.imul(1664525,this.effectSeed)+1013904223)>>>0;return this.effectSeed/4294967296;}
  ground(x,lane=0){const y=800-lane*LANE_HEIGHT;if(this.mission.id===0)return y-48*Math.sin(clamp((x-600)/(WORLD_WIDTH-1200),0,1)*Math.PI*2)-28*Math.sin(x/450);if(this.mission.id===4)return y-22*Math.sin(x/420);return y;}
  start(index=0,difficulty='regular',character=0){
-  this.mission=MISSIONS[clamp(index,0,4)];this.difficulty=DIFFICULTY[difficulty]||DIFFICULTY.regular;this.character=character;this.phase='playing';this.reason=null;this.time=0;this.nextId=1;this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.events=[];this.money=this.mission.money;this.score=0;this.lives=3;this.selectedUnit=-1;this.deployCooldown=0;this.enemyTimer=3;this.bossTimer=this.bossInterval();this.bossCursor=0;this.bossCount=0;this.wave=0;this.rewardKills=0;this.weaponDrops=0;this.samuraiSpawned=false;this.respawnTimer=0;this.screenShake=0;this.banner={text:'MISSION START',detail:this.mission.setting,t:3};this.stats={kills:0,deployments:0,unitsDeployed:0,earned:0,damage:0,playerDamage:0,armyDamage:0,defenseDamage:0,weaponsCollected:0};
+  this.mission=MISSIONS[clamp(index,0,4)];this.difficulty=DIFFICULTY[difficulty]||DIFFICULTY.regular;this.character=character;this.phase='playing';this.reason=null;this.time=0;this.nextId=1;this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.events=[];this.money=this.mission.money;this.score=0;this.lives=3;this.selectedUnit=-1;this.deployCooldown=0;this.enemyTimer=3;this.bossTimer=this.bossInterval();this.bossCursor=0;this.bossCount=0;this.wave=0;this.rewardKills=0;this.weaponDrops=0;this.samuraiSpawned=false;this.respawnTimer=0;this.screenShake=0;this.banner={text:'MISSION START',detail:this.mission.setting,t:3};this.stats={kills:0,deployments:0,unitsDeployed:0,earned:0,damage:0,playerDamage:0,armyDamage:0,defenseDamage:0,offFrontAlliedDamage:0,weaponsCollected:0};
   this.loadout=['knife',...this.mission.loadout.slice(0,2),null,null,null];this.ammo=Object.fromEntries(this.loadout.filter(Boolean).map(id=>[id,WEAPON_MAP[id].ammo]));this.weaponSlot=2;
   this.threat=CAMPAIGN_THREAT[this.mission.id];this.discharges=[];this.impacts=[];this.delayed=[];this.healthBeat=0;this.effectSeed=this.seed^0x51f15e;this.counterTimers=Array(this.mission.lanes).fill(20);this.stats.counterattacks=0;
   this.player={id:0,team:1,type:'player',x:235,y:this.ground(235),vx:0,vy:0,w:43,h:88,hp:440+this.mission.id*80,maxHp:440+this.mission.id*80,facing:1,lane:0,grounded:true,drop:0,invulnerable:2,cooldown:0,frame:0,flash:0,recoil:0,hurt:0,crouch:false,alive:true};
@@ -52,23 +52,23 @@ export class Game {
  toast(text,x=this.player?.x||0,y=this.player?.y-75||0,color='#f5d475'){this.texts.push({text,x,y,life:1.7,color});}
  bestUnit(){let best=-1;UNITS.forEach((u,i)=>{if(this.money>=u.cost)best=i;});return best;}
  deploymentPreview(index=this.selectedUnit>=0?this.selectedUnit:this.bestUnit()){
-  const u=UNITS[index];if(!u)return {tier:-1,cost:0,types:0,units:0,affordable:false};
-  return {tier:index,cost:u.cost,types:index+1,units:UNITS.slice(0,index+1).reduce((n,type)=>n+type.count,0),affordable:this.money>=u.cost};
+  const u=UNITS[index],fronts=this.mission.lanes;
+  if(!u)return {tier:-1,cost:0,types:0,fronts,unitsPerFront:0,units:0,affordable:false};
+  const unitsPerFront=UNITS.slice(0,index+1).reduce((n,type)=>n+type.count,0);
+  return {tier:index,cost:u.cost,types:index+1,fronts,unitsPerFront,units:unitsPerFront*fronts,affordable:this.money>=u.cost};
  }
  dispatch(index=this.selectedUnit>=0?this.selectedUnit:this.bestUnit()){
   if(this.phase!=='playing'||this.deployCooldown>0)return false;
-  const u=UNITS[index];if(!u||this.money<u.cost){this.toast('INSUFFICIENT FUNDS');this.emit('deny');return false;}
-  const defended=[];for(let l=0;l<this.mission.lanes;l++)if(this.entities.some(e=>e.type==='base'&&e.team===1&&e.lane===l&&e.hp>0))defended.push(l);
-  const active=defended.filter(lane=>this.entities.some(e=>e.team<0&&e.hp>0&&e.lane===lane));
-  const lanes=active.length?active:defended;
-  if(!lanes.length)return false;
-  // The displayed tier price buys the entire highlighted wave through that tier.
-  this.money-=u.cost;this.deployCooldown=1.5;this.stats.deployments++;let total=0;
-  for(let type=0;type<=index;type++)for(let i=0;i<UNITS[type].count;i++){
-   const lane=lanes[(total+this.stats.deployments-1)%lanes.length];this.spawnUnit(type,1,lane,210-i*40-(type%3)*18);total++;
+  const wave=this.deploymentPreview(index);
+  if(!wave.affordable){this.toast('INSUFFICIENT FUNDS');this.emit('deny');return false;}
+  this.money-=wave.cost;this.deployCooldown=1.5;this.stats.deployments++;
+  for(let lane=0;lane<wave.fronts;lane++){
+   for(let type=0;type<wave.types;type++){
+    for(let i=0;i<UNITS[type].count;i++)this.spawnUnit(type,1,lane,210-i*40-(type%3)*18);
+   }
   }
-  this.stats.unitsDeployed=(this.stats.unitsDeployed||0)+total;
-  this.toast(`${total} UNITS DEPLOYED`);this.emit('deploy');return true;
+  this.stats.unitsDeployed+=wave.units;
+  this.toast(`${wave.units} UNITS DEPLOYED`);this.emit('deploy');return true;
  }
  spawnUnit(index,team,lane=0,x=team>0?190:WORLD_WIDTH-180,overrides={}){
   const u=UNITS[clamp(index,0,10)],scale=team<0?this.difficulty.enemy*this.threat.hp:1;
@@ -512,7 +512,17 @@ export class Game {
   }
   const dealt=Math.min(e.hp,amount);e.hp-=dealt;e.hurt=.14;e.interrupted=1.3;
   if(e.type==='player'){const dir=Math.sign(impact.knockX??impact.vx??-e.facing)||-e.facing;e.hitReaction={age:0,dir,x:clamp(impact.x??e.x,e.x-e.w*.5,e.x+e.w*.5),y:clamp(impact.y??e.y-e.h*.58,e.y-e.h,e.y-4),kind:impact.kind||'rifle'};e.hurt=.2;e.invulnerable=this.difficulty.hitGrace;this.emit('hurt');this.screenShake=Math.max(this.screenShake,1.8);}
-  if(team>0){this.stats.damage+=dealt;if(shooter==='player'){this.stats.playerDamage+=dealt;e.playerContribution=(e.playerContribution||0)+dealt;}else if(shooter==='unit')this.stats.armyDamage+=dealt;else this.stats.defenseDamage+=dealt;}
+  if(team>0){
+   this.stats.damage+=dealt;
+   if(shooter==='player'){
+    this.stats.playerDamage+=dealt;
+    e.playerContribution=(e.playerContribution||0)+dealt;
+   }else{
+    if(shooter==='unit')this.stats.armyDamage+=dealt;
+    else this.stats.defenseDamage+=dealt;
+    if(e.lane!==this.player.lane)this.stats.offFrontAlliedDamage+=dealt;
+   }
+  }
   if(e.hp<=0){e.deadAt=this.time;e.attack=null;e.healing=null;e.planting=null;e.guard=false;e.death=beginDeath(e,{...impact,team},this.cosmeticRandom());
    const infantry=e.type==='player'||e.type==='unit'&&e.sprite<0;this.spark(e.x,e.y-e.h*.45,infantry?'#e4b087':'#f8c15a',infantry?12:26);
    if(infantry){if(e.type!=='player'&&Math.abs(e.x-this.player.x)<800)this.emit('enemyDeath',{variant:e.death.variant});const weapon=e.type==='player'?this.weapon:WEAPON_MAP[e.weapon];if(weapon)this.debris(e.x,e.y-e.h*.5,e.lane,'weapons',weapon.sprite,38,16,e.death.dir*130);}

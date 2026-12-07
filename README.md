@@ -12,6 +12,6 @@ cd commando-assault
 npm start
 ```
 
-Open [the game](http://127.0.0.1:4173/) and select **Deploy to the front**. Use **A/D** to move, **W** to jump, the **mouse** to aim and fire, and **Space** to deploy troops. The in-game **How to Play** menu lists the other controls.
+Open [the game](http://127.0.0.1:4173/) and select **Deploy to the front**. Use **A/D** to move, **W** to jump, the **mouse** to aim and fire, and **Space** to send the full highlighted wave to every front for one price. The in-game **How to Play** menu lists the other controls.
 
 [MIT License](LICENSE) · [Contributing](CONTRIBUTING.md)
