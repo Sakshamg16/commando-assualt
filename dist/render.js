@@ -1,3 +1,4 @@
+import {samuraiPort,samuraiPattern} from './samurai.js';
 import {art,drawSprite,rectFor,drawMenu,cropSprite} from './assets.js';
 import {WEAPON_MAP,UNITS,VIEW,WORLD_WIDTH,formatMoney} from './data.js';
 import {clamp,segmentHit,hitBox} from './simulation.js';
@@ -69,8 +70,10 @@ export class Renderer {
    drawSprite(c,'enemies',index,0,0,(r[2]-r[0])*scale,(r[3]-r[1])*scale,e.facing<0);c.restore();c.save();
    if(e.flash>0){c.strokeStyle='#fff1bd';c.lineWidth=6;c.beginPath();c.arc(e.x+e.facing*20,e.y-e.h*.55,42,e.facing>0?-.9:2.2,e.facing>0?.9:4);c.stroke();}
   }else{
-   const bob=e.vx?Math.sin(e.frame*2)*1.2:0;
+   const braced=e.duel && ['brace','sweep'].includes(e.duel.stage);
+   const bob=braced?4:e.vx?Math.sin(e.frame*2)*1.2:0;
    let height=e.h;if(dead){height*=1-clamp(age/.8,0,1)*.30;c.filter='grayscale(.8) brightness(.48)';c.globalAlpha=clamp(6-age,0,1);}
+   if(braced&&!dead)height*=.96;
    const rigged=!dead&&vehiclePose(e);
    c.save();c.translate(dead&&e.death?e.death.x:e.x,dead&&e.death?e.death.y:e.y+bob);if(dead&&e.death)c.rotate(e.death.angle);if(e.facing<0)c.scale(-1,1);
    if(rigged){const {base}=vehiclePieces(e.sprite,cropSprite);c.drawImage(base,-e.w/2,-height,e.w,height);}
@@ -84,6 +87,7 @@ export class Renderer {
   }
   c.restore();
   if(dead)return;
+  if(e.duel)this.samuraiArmor(g,e);
   if(e.healing){const target=g.entities.find(t=>t.id===e.healing.targetId&&t.hp>0);if(target){c.save();c.strokeStyle='#92dfaacc';c.lineWidth=3;c.setLineDash([5,6]);c.lineDashOffset=-g.time*35;c.beginPath();c.moveTo(e.x,e.y-e.h*.6);c.lineTo(target.x,target.y-target.h*.5);c.stroke();c.restore();}}
   if(e.attack&&e.attack.shot===0){const m=g.muzzle(e),charge=1-e.attack.timer/e.attack.totalWindup;
    if(e.role==='marksman'){
@@ -98,6 +102,47 @@ export class Renderer {
   if(e.planting)this.targetRing(g,e.planting.x,g.ground(e.planting.x,e.lane),24,e.team);
   if(e.type==='boss'||stationary||e.hp<e.maxHp)this.health(e.x,e.y-e.h-10,Math.min(110,e.w),e.hp/e.maxHp,e.team>0?'#aac564':'#d7725f');
   if(e.type==='boss')this.text(e.name.toUpperCase(),e.x,e.y-e.h-21,15,'#ffd396','center',800);
+ }
+ samuraiArmor(g,e){
+  const c=this.ctx, state=e.duel, port=samuraiPort(e), r=port.radius;
+  const open=state.stage==='recovery', hot=state.phase===2;
+  const glow=hot?'#ff8165':'#ffc45d';
+  c.save();c.translate(port.x,port.y);
+  // A bolted iris sits over the forward cheek. The split shutters reveal
+  // a bright core at the same position and radius used for hit detection.
+  const rim=c.createLinearGradient(-r,-r,r,r);
+  rim.addColorStop(0,'#d5ba84');rim.addColorStop(.35,'#6a5940');rim.addColorStop(.75,'#302b26');rim.addColorStop(1,'#917857');
+  c.fillStyle='#191b1c';c.strokeStyle=rim;c.lineWidth=5;
+  c.beginPath();c.arc(0,0,r+3,0,2*Math.PI);c.fill();c.stroke();
+  c.save();c.beginPath();c.arc(0,0,r,0,2*Math.PI);c.clip();
+  const light=c.createRadialGradient(0,0,1,0,0,r);
+  light.addColorStop(0,'#ffffdf');light.addColorStop(.36,'#a6ffda');light.addColorStop(1,'#227b6e');
+  c.fillStyle=light;c.fillRect(-r,-r,r*2,r*2);
+  const gap=open?r*.85:r*.05;
+  for(const sign of [-1,1]){
+   c.save();c.scale(sign,1);c.fillStyle='#514b40';c.fillRect(gap,-r,r,r*2);
+   c.fillStyle=state.stage==='brace'?glow:'#b7a57b';c.fillRect(gap,-r,2,r*2);
+   c.fillStyle='#262823';for(const y of [-.5,0,.5])c.fillRect(gap+4,y*r,r*.8,3);
+   c.restore();
+  }
+  c.restore();
+  for(let i=0;i<4;i++){
+   const angle=Math.PI*(.25+i*.5),x=Math.cos(angle)*(r+2),y=Math.sin(angle)*(r+2);
+   c.fillStyle='#24231f';c.beginPath();c.arc(x,y,1.9,0,2*Math.PI);c.fill();
+   c.fillStyle='#baac91';c.fillRect(x-1,y-1,1.5,1);
+  }
+  if(open){c.strokeStyle='#b4ffe1';c.lineWidth=2;c.setLineDash([7,6]);c.beginPath();c.arc(0,0,r+7,0,Math.PI*2);c.stroke();}
+  c.restore();
+  if(state.stage!=='brace')return;
+  const m=g.muzzle(e), pattern=samuraiPattern(state.phase);
+  c.save();c.translate(m.x,m.y);c.strokeStyle=glow;c.fillStyle=glow;c.lineWidth=2;
+  const elapsed=1-state.timer/(hot?1.05:1.35);
+  c.globalAlpha=.30+elapsed*.50;
+  for(const offset of [pattern[0],Math.max(...pattern)]){
+   const a=state.bearing+e.facing*offset;
+   c.setLineDash([8,8]);c.beginPath();c.moveTo(0,0);c.lineTo(Math.cos(a)*205,Math.sin(a)*205);c.stroke();
+  }
+  c.setLineDash([]);c.beginPath();c.arc(0,0,6+elapsed*9,0,Math.PI*2);c.fill();c.restore();
  }
  mine(g,e){
   const c=this.ctx,dead=e.hp<=0,armed=e.age>=e.armTime,index=dead?20:armed?19:18;

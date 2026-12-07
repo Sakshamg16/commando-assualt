@@ -9,7 +9,7 @@ export function playPassiveArmy(mission,{difficulty='regular',seed=91,maxTime=12
 }
 
 export function playMission(mission,{difficulty='regular',army=true,seed=91,maxTime=1200,onStep=null}={}){
- const g=new Game(seed).start(mission,difficulty);let lastDeploy=-10,lastJump=-10,lastFront=0,focusLane=0;const dt=1/60;
+ const g=new Game(seed).start(mission,difficulty);let lastDeploy=-10,lastJump=-10,lastFront=0,focusLane=0;const dt=1/60;let samurai;
  for(let frame=0;frame<60*maxTime&&g.phase==='playing';frame++){
   const p=g.player;
   const living=g.entities.filter(e=>e.hp>0),allies=living.filter(e=>e.team>0&&e.type==='unit');
@@ -60,9 +60,12 @@ export function playMission(mission,{difficulty='regular',army=true,seed=91,maxT
    retained.sort((a,b)=>value(a.w)-value(b.w));g.weaponSlot=retained[0].i;
   }
   g.update(dt,{right:p.x<desired-10,left:p.x>desired+18,down:(danger||Math.abs(p.x-desired)<25)&&!jump&&!collecting,jump,fire:!!enemy&&Math.hypot(dx,aimY-(p.y-p.h*.68))<g.weapon.range+target.w*.42+25,aimX:target.x,aimY});
+  if(g.samuraiSpawned && !samurai)samurai=g.entities.find(e=>e.duel);
   onStep?.(g,frame);
  }
- return {difficulty,army,...g.snapshot(),mission:mission+1,lives:g.lives,reason:g.reason||null,armyDamagePercent:Math.round(100*g.stats.armyDamage/Math.max(1,g.stats.damage))};
+ const duel=samurai?{arrival:samurai.duel.arrival,secondsToDefeat:samurai.hp<=0?Math.round((samurai.deadAt-samurai.duel.arrival)*10)/10:null,
+  completedSweeps:[...samurai.duel.completed]}:null;
+ return {difficulty,army,duel,...g.snapshot(),mission:mission+1,lives:g.lives,reason:g.reason||null,armyDamagePercent:Math.round(100*g.stats.armyDamage/Math.max(1,g.stats.damage))};
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
  const difficulty=process.argv[2]||'regular',army=process.argv[3]!=='solo';

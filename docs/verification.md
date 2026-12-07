@@ -16,6 +16,12 @@ On 7 December 2026, all 66 regression tests and the asset checks passed. All 40 
 | 4 | 2 | 2 | 0 | 0 | 0 |
 | 5 | 2 | 2 | 1 | 0 | 0 |
 
+### Samurai encounter and adaptive audio
+
+After the encounter revision, all 70 tests and 40 playthroughs passed. On Regular, the Samurai survived 41.2 seconds after arrival with seed 42 and 37.1 seconds with seed 91. The earlier runs finished the entire mission 11 and 13 seconds after its arrival. Both new runs saw at least four complete volleys in each phase. Two additional Regular seeds (19 and 2026) saw both patterns and cleared the encounter in 30.5 and 39.6 seconds. Each supported final-mission result in the JSON report now records the boss lifetime and the completed volleys per phase.
+
+The Veteran victory on mission 5 in the earlier table became a defeat. The new supported outcomes were 10/10 Recruit, 9/10 Regular and 2/10 Veteran. All five solo and unattended Regular comparisons still lost. Focused tests cover both directions of approach to the exposed port, fixed projectile bearings, same-front support cues and music transitions including alarm priority. Visual checks used the game renderer. Audio event and scheduling checks do not measure perceived loudness on a player's speakers.
+
 The results describe this scripted strategy and these seeds. Human difficulty, audio playback on different devices and cross-browser behavior require separate playtesting.
 
 ## Earlier releases

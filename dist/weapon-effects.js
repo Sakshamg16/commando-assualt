@@ -36,7 +36,25 @@ export function drawDischarge(c,b){
 }
 
 export function drawImpact(c,hit){
- if(!hit||hit.age>=.18)return;const life=1-hit.age/.18,r=4+hit.age*55;
+ if(!hit)return;
+ if(hit.feedback){
+  const breach=hit.feedback==='breach', duration=breach?.36:.18;
+  if(hit.age>=duration)return;
+  const t=hit.age/duration;
+  c.save();c.translate(hit.x,hit.y);c.scale(hit.dir,1);c.globalAlpha=1-t;
+  if(breach){
+   c.fillStyle='#59493b';c.strokeStyle='#ecd49c';c.lineWidth=1;
+   for(let i=0;i<5;i++){
+    const x=(12+i*6)*t,y=-(i%3+1)*13*t+40*t*t, size=(5-i*.5)*(1-t*.5);
+    c.save();c.translate(x,y);c.rotate(i+t*4);c.beginPath();c.moveTo(-size,-size*.5);c.lineTo(size,0);c.lineTo(0,size);c.closePath();c.fill();c.stroke();c.restore();
+   }
+  }else{
+   c.strokeStyle='#d9edff';c.lineWidth=1.5;
+   for(const dy of [-13,-5,8]){c.beginPath();c.moveTo(2+10*t,dy*t);c.lineTo(8+18*t,dy*(t+.55));c.stroke();}
+  }
+  c.restore();return;
+ }
+ if(hit.age>=.18)return;const life=1-hit.age/.18,r=4+hit.age*55;
  c.save();c.translate(hit.x,hit.y);c.globalAlpha=life*.85;c.strokeStyle=hit.kind==='electric'?'#d1f3ff':'#ffe7b6';c.lineWidth=1.8;
  for(let i=0;i<5;i++){const a=i*Math.PI*2/5+.3;c.beginPath();c.moveTo(Math.cos(a)*r,Math.sin(a)*r);c.lineTo(Math.cos(a)*(r+4*life),Math.sin(a)*(r+4*life));c.stroke();}
  c.restore();

@@ -1,3 +1,4 @@
+import {samuraiPort,portContact,updateSamurai} from './samurai.js';
 import {WEAPON_MAP, UNITS, BOSSES, MISSIONS, DIFFICULTY, WORLD_WIDTH, FORT_LAYOUT, ENEMIES, LANE_HEIGHT, DOUBLE_TAP_WINDOW, GRAVITY, INVENTORY_SIZE, ENEMY_FORMATIONS, TOWER_ATTACKS, ALLIED_ARMOR_DAMAGE, CAMPAIGN_THREAT, fortificationStats} from './data.js';
 import {weaponPose} from './combat-geometry.js';
 import {towerPose,fortificationWidth} from './fortification-rig.js';
@@ -15,6 +16,13 @@ export const isFort=e=>e.type==='base'||e.type==='turret';
 export function hitBox(e){
  const halfWidth=isFort(e)?fortificationWidth(e)*.46:e.w*.42;
  return [e.x-halfWidth,e.y-e.h*(e.crouch?.74:1),e.x+halfWidth,e.y];
+}
+function targetContact(e,x,y,endX,endY){
+ const body=segmentHit(x,y,endX,endY,...hitBox(e));
+ if(e.duel?.stage!=='recovery')return body;
+ const port=portContact(x,y,endX,endY,samuraiPort(e));
+ if(port===false)return body;
+ return body===false?port:Math.min(body,port);
 }
 export class Game {
  constructor(seed=19){this.seed=seed;this.phase='menu';this.events=[];this.mission=MISSIONS[0];this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.time=0;this.camera={x:0,y:240};this.stats={kills:0,deployments:0,earned:0};this.nextId=1;this.selectedUnit=-1;}
@@ -70,7 +78,10 @@ export class Game {
   this.entities.push(e);return e;
  }
  spawnEnemyVariant(index,lane=0,x=WORLD_WIDTH-200){const u=ENEMIES[index];const e={...u,id:this.nextId++,type:'unit',sprite:-2,team:-1,x,y:this.ground(x,lane)-(u.air?u.airHeight:0),lane,hp:u.hp*this.difficulty.enemy*this.threat.hp,maxHp:u.hp*this.difficulty.enemy*this.threat.hp,damage:Math.round(u.damage*this.threat.damage),cooldown:.5,facing:-1,frame:0,flash:0,vx:0,crouch:u.role==='raider',mineCooldown:.5};this.entities.push(e);return e;}
- spawnBoss(index,lane=0){const b=BOSSES[index],hp=Math.round(b.hp*this.difficulty.enemy*this.threat.bossHP);const e={...b,id:this.nextId++,type:'boss',bossIndex:index,w:b.w*1.5,h:b.h*1.5,damage:Math.round(b.damage*this.threat.bossDamage),team:-1,x:WORLD_WIDTH-360,y:this.ground(WORLD_WIDTH-360,lane)-(b.air?130:0),lane,hp,maxHp:hp,cooldown:1.8,facing:-1,frame:0,flash:0,vx:0,unitIndex:-1};this.entities.push(e);this.bossCount++;if(index===6)this.samuraiSpawned=true;this.banner={text:b.name.toUpperCase(),detail:`ENEMY BOSS INBOUND · FRONT ${lane+1}`,t:3};this.emit('bossArrival',{lane,boss:index});return e;}
+ spawnBoss(index,lane=0){const b=BOSSES[index],hp=Math.round(b.hp*this.difficulty.enemy*this.threat.bossHP);const e={...b,id:this.nextId++,type:'boss',bossIndex:index,w:b.w*1.5,h:b.h*1.5,damage:Math.round(b.damage*this.threat.bossDamage),team:-1,x:WORLD_WIDTH-360,y:this.ground(WORLD_WIDTH-360,lane)-(b.air?130:0),lane,hp,maxHp:hp,cooldown:1.8,facing:-1,frame:0,flash:0,vx:0,unitIndex:-1};this.entities.push(e);this.bossCount++;if(index===6){
+   this.samuraiSpawned=true;
+   e.duel={stage:'advance',phase:1,timer:.35,bearing:Math.PI,shot:0,completed:[0,0],arrival:this.time};
+  }this.banner={text:b.name.toUpperCase(),detail:`ENEMY BOSS INBOUND · FRONT ${lane+1}`,t:3};this.emit('bossArrival',{lane,boss:index});return e;}
  switchWeapon(delta){for(let n=0;n<INVENTORY_SIZE;n++){this.weaponSlot=(this.weaponSlot+delta+INVENTORY_SIZE)%INVENTORY_SIZE;if(this.loadout[this.weaponSlot])break;}this.emit('switch');}
  selectWeapon(slot){if(slot>=0&&slot<this.loadout.length&&this.loadout[slot]){this.weaponSlot=slot;this.emit('switch');}}
  get weapon(){return WEAPON_MAP[this.loadout?.[this.weaponSlot]||'barreti'];}
@@ -138,6 +149,7 @@ export class Game {
    const cluster=e.splash?candidates.filter(other=>other.type==='unit'&&Math.hypot(other.x-t.x,other.y-other.h*.5-t.y+t.h*.5)<e.splash).length:0;
    const score=d-Math.min(180,Math.max(0,cluster-1)*45);if(score<best){best=score;target=t;}
   }
+  if(e.duel){updateSamurai(this,e,target,dt);return;}
   if(e.role==='medic'&&this.updateMedic(e,targets,dt))return;
   if(e.role==='sapper'&&this.updateSapper(e,target,dt))return;
   if(e.role==='marksman'){
@@ -171,6 +183,8 @@ export class Game {
    if(e.cooldown<=0){
     if(e.melee){e.attack={target,angle:e.facing>0?0:Math.PI,remaining:1,shot:0,timer:.24,totalWindup:.24};}
     else{const m=this.muzzle(e),snapshot=tracking?this.trackingTarget(e,target):{x:target.x,y:target.y,w:target.w,h:target.h,lane:target.lane,type:target.type,crouch:target.crouch};const angle=tracking?this.entityAim(e,snapshot):Math.atan2(this.aimHeight(target)-m.y,target.x-m.x);
+     if(e.team<0 && e.lane===this.player.lane && e.attackKind==='rocket' &&
+        (target===this.player || Math.abs(target.x-this.player.x)<(e.splash||0)))this.emit('missileWarning');
      const windup=e.windupTime||(e.type==='boss'?.65:.3);
      e.attack={angle,target:snapshot,targetId:target.id,remaining:e.burstCount||(e.type==='boss'?5:e.splash?1:3),shot:0,timer:windup,totalWindup:windup};
      if(!tracking)e.aim=angle;
@@ -378,7 +392,7 @@ export class Game {
  fireDischarge(x,y,angle,w){
   // ALX is a short, instantaneous multi-strand discharge, not a travelling bolt.
   const ex=x+Math.cos(angle)*w.range,ey=y+Math.sin(angle)*w.range;
-  const hits=this.entities.filter(e=>e.hp>0&&e.team<0).map(e=>({e,t:segmentHit(x,y,ex,ey,...hitBox(e))})).filter(hit=>hit.t!==false).sort((a,b)=>a.t-b.t).slice(0,w.pierce||1);
+  const hits=this.entities.filter(e=>e.hp>0&&e.team<0).map(e=>({e,t:targetContact(e,x,y,ex,ey)})).filter(hit=>hit.t!==false).sort((a,b)=>a.t-b.t).slice(0,w.pierce||1);
   let length=w.range;
   for(const {e,t} of hits){const ix=x+(ex-x)*t,iy=y+(ey-y)*t;this.hit(e,w.damage,{team:1,kind:'electric',structure:w.structure,shooter:'player',vx:Math.cos(angle),x:ix,y:iy});this.spark(ix,iy,'#dffaff',8);if(isFort(e)||hits.length===(w.pierce||1)&&e===hits.at(-1).e){length=w.range*t;break;}}
   this.discharges.push({x,y,angle,length,age:0,life:.11,seed:this.cosmeticRandom()*100});
@@ -415,7 +429,6 @@ export class Game {
   if(e.name==='Machinegun Robot'){kind='plasma';a+=(shot-2)*.065;speed=400;}
   if(e.name==='Crabocolypse'){kind='orb';a+=(shot-2)*.15;speed=270;splash=25;}
   if(e.name==='Hell Bearer'){kind='flame';a+=(shot-2)*.09;splash=26;}
-  if(e.name==='Warlord Samurai'){kind='orb';a+=(shot-2)*.16;speed=250;splash=0;}
   a+=(this.random()-.5)*(e.role==='marksman'?0:isFort(e)?.012:.055);
   e.aim=a;e.gunPort=shot;({x,y}=this.muzzle(e));e.flash=.09;e.lastShotKind=kind;
   const damage=e.damage*(e.team<0?this.difficulty.damage:1),range=e.range+e.w*.25;
@@ -427,7 +440,6 @@ export class Game {
    const impactX=e.x+Math.cos(angle)*110*flight;
    this.addBullet({x:e.x,y:e.y-10,angle,speed:110,range:500,gravity:600,lane:e.lane,team:e.team,damage:65*this.threat.damage*this.difficulty.damage,kind:'satchel',splash:60,impactX,impactY:this.ground(impactX,e.lane),structure:.7,shooter:e.type,homing:false});
   }
-  if(e.radial&&shot===4){for(let i=0;i<12;i++)this.addBullet({x,y,angle:i*Math.PI/6,speed:190,range:630,lane:e.lane,team:-1,damage:Math.round(damage*.53),kind:'orb',shooter:'boss',homing:false,structure:.6});}
   if(Math.abs(e.x-this.player.x)<700)this.emit('shot',{kind,player:false});
  }
  hit(e,amount,shot){
@@ -439,16 +451,25 @@ export class Game {
   }
   // Vehicle shells use larger numbers for vehicle combat; the commando takes a survivable blast hit.
   if(e.type==='player'){const heavy=['boss','base','turret'].includes(shot.shooter),difficultyScale=shot.team<0?this.difficulty.damage:1;amount=Math.min(amount*.4,e.maxHp*(heavy?.18:.09)*difficultyScale);}
+  else if(e.duel){
+   const port=samuraiPort(e);
+   const core=e.duel.stage==='recovery' && Math.hypot(shot.x-port.x,shot.y-port.y)<=port.radius+.01;
+   amount*=core?2.25:e.duel.stage==='recovery'?.68:.25;
+   if(core)this.impacts.push({x:shot.x,y:shot.y,age:0,kind:'electric'});
+  }
   else if(isFort(e)){
+   let feedback;
    // Close support keeps a fort's defenders busy while the commando attacks.
-   if(shot.shooter==='player'){
+   if(shot.shooter==='player' && shot.team===1 && e.team<0){
     const supported=this.entities.some(ally=>
      ally.team===1 && ally.type==='unit' && ally.hp>0 &&
      ally.lane===e.lane && Math.abs(ally.x-e.x)<=e.range
     );
+    feedback=supported?'breach':'deflect';
     if(!supported)amount*=.65;
+    this.emit('fortHit',{feedback});
    }
-   amount*=shot.structure??.22;const [left,top,right,bottom]=hitBox(e);this.impacts.push({x:clamp(shot.x??e.x,left,right),y:clamp(shot.y??e.y-e.h*.6,top,bottom),kind:shot.kind,age:0});}
+   amount*=shot.structure??.22;const [left,top,right,bottom]=hitBox(e);this.impacts.push({x:clamp(shot.x??e.x,left,right),y:clamp(shot.y??e.y-e.h*.6,top,bottom),kind:shot.kind,feedback,dir:Math.sign((shot.x??this.player.x)-e.x)||1,age:0});}
   else if(e.type!=='player'&&e.sprite>=2&&['pistol','rifle','shotgun','heavy-bullet'].includes(shot.kind))amount*=.62;
   return this.damage(e,amount,shot.team,shot.shooter,shot);
  }
@@ -463,13 +484,13 @@ export class Game {
    const distance=Math.hypot(b.vx,b.vy)*dt,remaining=(b.range??1000)-(b.travel||0),fraction=distance>0?Math.min(1,Math.max(0,remaining)/distance):0;
    b.x+=b.vx*dt*fraction;b.y+=b.vy*dt*fraction;b.travel=(b.travel||0)+distance*fraction;
    const hits=[];
-   for(const e of targets){if(e.team===b.team||e.hp<=0||b.hitIds.includes(e.id)||b.lane!=null&&e.lane!==b.lane)continue;const t=segmentHit(b.px,b.py,b.x,b.y,...hitBox(e));if(t!==false)hits.push({e,t});}
+   for(const e of targets){if(e.team===b.team||e.hp<=0||b.hitIds.includes(e.id)||b.lane!=null&&e.lane!==b.lane)continue;const t=targetContact(e,b.px,b.py,b.x,b.y);if(t!==false)hits.push({e,t});}
    hits.sort((a,c)=>a.t-c.t);
    for(const {e,t} of hits){
     const x=b.px+(b.x-b.px)*t,y=b.py+(b.y-b.py)*t;
     const stop=isFort(e)||!b.pierce||b.hitIds.length+1>=b.pierce;
     if(b.splash)this.explode(x,y,b.splash,b.damage,b.team,b.kind==='flame',b);
-    else{this.hit(e,b.damage,{...b,x,y});this.spark(x,y,e.sprite>=2||isFort(e)?'#e7eef6':b.team>0?'#ffd866':'#e59053',isFort(e)?9:4);}
+    else{this.hit(e,b.damage,{...b,x,y});if(!isFort(e)||b.shooter!=='player')this.spark(x,y,e.sprite>=2||isFort(e)?'#e7eef6':b.team>0?'#ffd866':'#e59053',isFort(e)?9:4);}
     b.hitIds.push(e.id);
     if(stop){b.x=x;b.y=y;b.life=0;break;}
    }
@@ -512,7 +533,7 @@ export class Game {
   }return dealt;
  }
  explode(x,y,r,damage,team,small=false,shot={team,kind:'rocket',structure:1,shooter:'player'}){
-  for(const e of [...this.entities,this.player]){if(e.hp<=0||e.team===team||shot.lane!=null&&e.lane!==shot.lane||shot.damagedIds?.includes(e.id))continue;const [left,top,right,bottom]=hitBox(e),dx=Math.max(left-x,0,x-right),dy=Math.max(top-y,0,y-bottom);const d=Math.hypot(dx,dy);if(d<r){this.hit(e,damage*(.35+.65*(1-d/r)),{...shot,x,y,knockX:e.x-x});shot.damagedIds?.push(e.id);}}
+  for(const e of [...this.entities,this.player]){if(e.hp<=0||e.team===team||shot.lane!=null&&e.lane!==shot.lane||shot.damagedIds?.includes(e.id))continue;const [left,top,right,bottom]=hitBox(e),dx=Math.max(left-x,0,x-right),dy=Math.max(top-y,0,y-bottom);let d=Math.hypot(dx,dy);if(e.duel?.stage==='recovery'){const port=samuraiPort(e);d=Math.min(d,Math.max(0,Math.hypot(x-port.x,y-port.y)-port.radius));}if(d<r){this.hit(e,damage*(.35+.65*(1-d/r)),{...shot,x,y,knockX:e.x-x});shot.damagedIds?.push(e.id);}}
   this.particles.push({x,y,vx:0,vy:0,life:small?.15:.62,max:small?.15:.62,r:r*.68,color:small?'#ff9f32':'#ffd57e',blast:true,paintedBlast:!small});if(!small){this.spark(x,y,'#f29b3e',10);if(Math.abs(x-this.player.x)<750){this.screenShake=Math.max(this.screenShake,2.5);this.emit('explosion',{large:false});}}
  }
  spark(x,y,color,count){for(let i=0;i<count;i++){const life=.2+this.cosmeticRandom()*.5;this.particles.push({x,y,vx:(this.cosmeticRandom()-.5)*180,vy:-this.cosmeticRandom()*140,life,max:life,r:2+this.cosmeticRandom()*4,color});}}
@@ -538,7 +559,7 @@ export class Game {
   }
  }
  updateEffects(dt){
-  for(const impact of this.impacts)impact.age+=dt;this.impacts=this.impacts.filter(impact=>impact.age<.18).slice(-100);
+  for(const impact of this.impacts)impact.age+=dt;this.impacts=this.impacts.filter(impact=>impact.age<(impact.feedback==='breach'?.36:.18)).slice(-100);
   for(const beam of this.discharges){beam.age+=dt;beam.life-=dt;}this.discharges=this.discharges.filter(beam=>beam.life>0);
   for(const blast of this.delayed||[])if(blast.at<=this.time&&!blast.done){blast.done=true;this.explode(blast.x,blast.y,blast.r,blast.damage,0,false,{team:0,lane:blast.lane,kind:'flame',structure:.4,shooter:'hazard'});}
   this.delayed=(this.delayed||[]).filter(b=>!b.done);

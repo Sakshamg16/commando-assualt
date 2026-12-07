@@ -40,6 +40,10 @@ for (const r of results) {
     assert.equal(r.phase, 'defeat', label + ' did not need reinforcements');
   } else if (r.phase === 'victory') {
     assert.equal(r.enemyHQ, 0);
+    if(r.mission===5){
+      assert.ok(r.duel?.secondsToDefeat>0 && r.duel.completedSweeps.every(count=>count>0),
+        label + ' must encounter both Samurai patterns before victory');
+    }
     assert.ok(r.alliedHQ > 0);
     assert.ok(r.deployments > 1 && r.playerDamage > r.damage * .2 && r.armyDamage > r.damage * .3,
       label + ' cleared without participation from both commando and army');

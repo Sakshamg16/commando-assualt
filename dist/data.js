@@ -59,7 +59,7 @@ export const BOSSES=[
  {id:'robot',name:'Machinegun Robot',sprite:11,hp:5300,w:180,h:175,speed:28,range:550,damage:34,rate:.12,air:true},
  {id:'crab',name:'Crabocolypse',sprite:12,hp:7400,w:258,h:152,speed:26,range:560,damage:145,rate:.65,splash:75,air:true},
  {id:'hell',name:'Hell Bearer',sprite:13,hp:8700,w:275,h:162,speed:33,range:540,damage:46,rate:.1,air:true},
- {id:'samurai',name:'Warlord Samurai',sprite:14,hp:16000,w:239,h:221,speed:19,range:650,damage:80,rate:.42,air:true,radial:true},
+ {id:'samurai',name:'Warlord Samurai',sprite:14,hp:16000,w:239,h:221,speed:19,range:650,damage:80,rate:.42,air:true},
 ];
 BOSSES.forEach(b=>{b.hp=Math.round(b.hp*1.65);});
 // Campaign pressure scales independently from the selected difficulty setting.
@@ -83,7 +83,7 @@ export const MISSIONS=[
  mission(1,'Mission 2','Frozen Front',2,30000,['cult','stingfire','poncho','maisto','alx'],[0,1,2],'#a5c3d0','Two fronts, two headquarters. Jump between the snow-covered ledges and keep both lanes defended.'),
  mission(2,'Mission 3','Military Complex',3,65000,['defender','catcher','pa4514','moonshadow','dragon'],[0,1,2,3],'#83a4a6','Fight through three floors of the military complex. Fighter aircraft and the Machinegun Robot are inbound.'),
  mission(3,'Mission 4','Volcanic Siege',3,75000,['desert','mk150','pa4514','marrugo','dragon'],[0,1,3,4,5],'#e18f57','Take all three volcanic strongholds. Heavy armor, bombers, Crabocolypse and Hell Bearer defend this front.'),
- mission(4,'Final Battle','The Last Stronghold',1,75000,['desert','avenger','double','dominator','dragon'],[2,3,6],'#c3a5c1','One final headquarters beneath the frozen volcanoes. Destroy the Warlord Samurai and finish the assault.'),
+ mission(4,'Final Battle','The Last Stronghold',1,75000,['desert','avenger','double','dominator','dragon'],[2,3,6],'#c3a5c1','One final headquarters beneath the frozen volcanoes. Dodge the Warlord Samurai’s sweep, then fire into the open armor port.'),
 ];
 export const DIFFICULTY={
  recruit:{name:'Recruit',enemy:.55,income:1.35,damage:.35,hitGrace:.3,wave:1.5},

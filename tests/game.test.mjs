@@ -288,7 +288,6 @@ test('boss and tower damage increases reach the player instead of disappearing i
  const old=g.hit(p,65*g.difficulty.damage,{team:-1,shooter:'boss',kind:'rocket'});p.invulnerable=0;
  const strong=g.hit(p,130*g.difficulty.damage,{team:-1,shooter:'boss',kind:'rocket'});assert.ok(strong>old*1.8);
  p.invulnerable=0;const extreme=g.hit(p,100000,{team:-1,shooter:'boss',kind:'rocket'});assert.ok(extreme<=p.maxHp*.18,'a single attack must remain survivable from full health');
- const boss=g.spawnBoss(6);g.bullets=[];g.fireEntity(boss,p,Math.PI,4);assert.ok(g.bullets.length===13 && g.bullets.slice(1).every(b=>b.damage===Math.round(boss.damage*g.difficulty.damage*.53)));
 });
 
 test('rotating gun joints place tower shots at the displayed muzzle for both armies and every pattern',async()=>{

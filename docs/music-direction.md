@@ -1,6 +1,10 @@
-# Proposed soundtrack direction
+# Soundtrack
 
-The current soundtrack is a procedural WebAudio score built from oscillators and noise: a short repeating bass progression, square-wave lead and synthesized drums. The spacing/death revision adds a grounded body-impact sound but does not claim to replace the music.
+The game synthesizes its score locally with Web Audio. A quiet bass march and horn call accompany travel. Approaching a live enemy fort or boss on the occupied front brings in drums and a driving bass line on the same beat. A short hold keeps the percussion from cutting in and out at the edge of tower range.
+
+The Samurai has a separate low-drum and descending brass motif that enters after its arrival alarm. Boss alarms and warnings for nearby incoming rocket salvos briefly lower the music. Music and effects retain separate volume controls.
+
+## Further recording ideas
 
 Recommended direction: instrumental arcade military action, with punchy drums, a driving bass line, rhythmic guitar/synth textures and short brass accents. Use longer arrangements with quieter traversal sections, additional combat layers, and a separate boss theme. Keep melodic parts out of the way of weapon and warning sounds. Give the five missions related but distinguishable themes.
 
