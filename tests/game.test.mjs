@@ -49,7 +49,18 @@ test('swept collision catches fast bullets without tunneling',()=>{assert.ok(seg
 test('all weapons have distinct usable data, consume ammo and damage a hostile target',()=>{assert.equal(WEAPONS.length,24);for(const w of WEAPONS){const g=new Game().start();g.entities=[];g.loadout=['knife',w.id];g.weaponSlot=1;g.ammo[w.id]=w.ammo;const target=g.spawnUnit(7,-1,0,g.player.x+(w.range&&w.range<150?48:180));target.speed=0;target.range=0;target.hp=target.maxHp=100000;g.player.aim=Math.atan2(target.y-43-(g.player.y-43),target.x-g.player.x);g.firePlayer();for(let i=0;i<90;i++)g.updateBullets(1/60);assert.ok(target.hp<100000,`${w.id} should deal damage`);if(Number.isFinite(w.ammo))assert.equal(g.ammo[w.id],w.ammo-1);}});
 test('friendly fire is ignored; hostile damage and respawn consume a life',()=>{const g=new Game().start();const p=g.player;p.invulnerable=0;const hp=p.hp;g.damage(p,40,1);assert.equal(p.hp,hp);g.damage(p,hp+1,-1);assert.equal(g.lives,2);assert.equal(p.alive,false);step(g,155);assert.equal(p.alive,true);assert.equal(p.hp,p.maxHp);});
 test('ammo and health supplies apply; special weapons replace a non-default slot',()=>{const g=new Game().start();g.player.hp=100;g.ammo[g.weapon.id]=0;g.pickups=[{x:g.player.x,y:g.player.y-24,type:'ammo',life:2}];g.updatePickups(1/60);assert.equal(g.ammo[g.weapon.id],g.weapon.ammo);g.pickups=[{x:g.player.x,y:g.player.y-24,type:'health',life:2}];g.updatePickups(1/60);assert.ok(g.player.hp>100);g.weaponSlot=0;g.pickups=[{x:g.player.x,y:g.player.y-24,type:'weapon',weapon:'terminator',life:2}];g.updatePickups(1/60);assert.equal(g.weapon.id,'terminator');assert.equal(g.loadout[0],'knife');assert.equal(g.ammo.terminator,750);});
-test('victory requires every enemy HQ; the final Samurai respects the spawn timer even after its HQ falls',()=>{for(let i=0;i<5;i++){const g=new Game().start(i);const bases=g.entities.filter(e=>e.type==='base'&&e.team<0);for(const b of bases.slice(1))b.hp=0;step(g,1);assert.equal(g.phase,'playing');bases[0].hp=0;g.time=56;step(g,1);if(i===4){assert.equal(g.phase,'playing');assert.equal(g.samuraiSpawned,false);g.bossTimer=0;step(g,1);assert.equal(g.samuraiSpawned,true);assert.equal(g.phase,'playing');for(const e of g.entities)if(e.type==='boss')e.hp=0;step(g,1);}assert.equal(g.phase,'victory');}});
+test('victory requires all enemy HQs and the mission signature boss, even after an early siege',()=>{
+ const opening=[];
+ for(let i=0;i<MISSIONS.length;i++){
+  const g=new Game().start(i);
+  for(const base of g.entities.filter(e=>e.type==='base'&&e.team<0))base.hp=0;
+  step(g,1);assert.equal(g.phase,'playing');assert.equal(g.missionBoss,null);
+  g.banner=null;step(g,1);assert.ok(g.banner.bossCountdown);assert.match(g.banner.detail,/150s$/);
+  g.bossTimer=0;step(g,1);assert.equal(g.phase,'playing');
+  opening.push(g.missionBoss.name);g.missionBoss.hp=0;step(g,1);assert.equal(g.phase,'victory');
+ }
+ assert.equal(new Set(opening).size,5);
+});
 test('pause freezes simulation and mission restart resets transient state',()=>{const g=new Game().start();step(g,10);const time=g.time;g.setPause();step(g,50,{right:true});assert.equal(g.time,time);g.start(3);assert.equal(g.mission.id,3);assert.equal(g.time,0);assert.equal(g.money,75000);assert.equal(g.lives,3);});
 
 test('C25 missiles steer toward elevated enemies and Dragon shells penetrate a formation',()=>{

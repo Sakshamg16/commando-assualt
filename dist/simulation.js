@@ -1,3 +1,4 @@
+import {startBossPattern,updateBossPattern,supportArmor} from './boss-patterns.js';
 import {crewFlight,updateHelicopter,fireDoorGrenade} from './helicopter.js';
 import {updateReserves,rocketBrackets,bracketX,rearContact,spottedContact} from './front-defense.js';
 import {specialistFormation,updateSpecialist,updateDevices,shootableDevice,activeDevice,deviceImpact,interruptRider} from './specialists.js';
@@ -38,7 +39,7 @@ export class Game {
  cosmeticRandom(){this.effectSeed=(Math.imul(1664525,this.effectSeed)+1013904223)>>>0;return this.effectSeed/4294967296;}
  ground(x,lane=0){const y=800-lane*LANE_HEIGHT;if(this.mission.id===0)return y-48*Math.sin(clamp((x-600)/(WORLD_WIDTH-1200),0,1)*Math.PI*2)-28*Math.sin(x/450);if(this.mission.id===4)return y-22*Math.sin(x/420);return y;}
  start(index=0,difficulty='regular',character=0){
-  this.mission=MISSIONS[clamp(index,0,4)];this.difficulty=DIFFICULTY[difficulty]||DIFFICULTY.regular;this.character=character;this.phase='playing';this.reason=null;this.time=0;this.nextId=1;this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.events=[];this.money=this.mission.money;this.score=0;this.lives=3;this.selectedUnit=-1;this.deployCooldown=0;this.enemyTimer=3;this.bossTimer=this.bossInterval();this.bossCursor=0;this.bossCount=0;this.wave=0;this.rewardKills=0;this.weaponDrops=0;this.samuraiSpawned=false;this.respawnTimer=0;this.screenShake=0;this.banner={text:'MISSION START',detail:this.mission.setting,t:3};this.stats={kills:0,deployments:0,unitsDeployed:0,earned:0,damage:0,playerDamage:0,armyDamage:0,defenseDamage:0,offFrontAlliedDamage:0,weaponsCollected:0};
+  this.mission=MISSIONS[clamp(index,0,4)];this.difficulty=DIFFICULTY[difficulty]||DIFFICULTY.regular;this.character=character;this.phase='playing';this.reason=null;this.time=0;this.nextId=1;this.entities=[];this.bullets=[];this.particles=[];this.pickups=[];this.texts=[];this.events=[];this.money=this.mission.money;this.score=0;this.lives=3;this.selectedUnit=-1;this.deployCooldown=0;this.enemyTimer=3;this.bossTimer=this.bossInterval();this.bossCursor=0;this.bossCount=0;this.wave=0;this.rewardKills=0;this.weaponDrops=0;this.missionBoss=null;this.samuraiSpawned=false;this.respawnTimer=0;this.screenShake=0;this.banner={text:'MISSION START',detail:this.mission.setting,t:3};this.stats={kills:0,deployments:0,unitsDeployed:0,earned:0,damage:0,playerDamage:0,armyDamage:0,defenseDamage:0,offFrontAlliedDamage:0,weaponsCollected:0};
   this.devices=[];this.nextSpecialSignal=0;this.reserveTimer=0;
   this.rifleBursts={};this.loadout=['knife',...this.mission.loadout.slice(0,2),null,null,null];this.ammo=Object.fromEntries(this.loadout.filter(Boolean).map(id=>[id,WEAPON_MAP[id].ammo]));this.weaponSlot=2;
   this.threat=CAMPAIGN_THREAT[this.mission.id];this.discharges=[];this.impacts=[];this.delayed=[];this.healthBeat=0;this.effectSeed=this.seed^0x51f15e;this.counterTimers=Array(this.mission.lanes).fill(20);this.stats.counterattacks=0;this.repairTimer=25;
@@ -91,6 +92,8 @@ export class Game {
  spawnEnemyVariant(index,lane=0,x=WORLD_WIDTH-200){const u=ENEMIES[index];const e={...u,id:this.nextId++,type:'unit',sprite:-2,team:-1,x,y:this.ground(x,lane)-(u.air?u.airHeight:0),lane,hp:u.hp*this.difficulty.enemy*this.threat.hp,maxHp:u.hp*this.difficulty.enemy*this.threat.hp,damage:Math.round(u.damage*this.threat.damage),cooldown:.5,facing:-1,frame:0,flash:0,vx:0,crouch:u.role==='raider',mineCooldown:.5};this.entities.push(e);return e;}
  spawnBoss(index,lane=0){const b=BOSSES[index],hp=Math.round(b.hp*this.difficulty.enemy*this.threat.bossHP);const e={...b,id:this.nextId++,type:'boss',bossIndex:index,w:b.w*1.5,h:b.h*1.5,damage:Math.round(b.damage*this.threat.bossDamage),team:-1,x:WORLD_WIDTH-360,y:this.ground(WORLD_WIDTH-360,lane)-(b.air?130:0),lane,hp,maxHp:hp,cooldown:1.8,facing:-1,frame:0,flash:0,vx:0,unitIndex:-1};this.entities.push(e);this.bossCount++;
   if(b.id==='helicopter')e.flight=crewFlight();
+  startBossPattern(e,b.id);
+  if(!this.missionBoss&&index===this.mission.bosses[0]){this.missionBoss=e;e.arrivedAt=this.time;}
   if(index===6){
    this.samuraiSpawned=true;
    e.duel={stage:'advance',phase:1,timer:.35,bearing:Math.PI,shot:0,completed:[0,0],arrival:this.time};
@@ -113,8 +116,10 @@ export class Game {
   this.updateBullets(dt);updateDevices(this,dt);this.updatePickups(dt);this.updateDeaths(dt);this.updateEffects(dt);
   if(this.phase!=='playing')return;
   const enemyBases=this.entities.filter(e=>e.type==='base'&&e.team<0&&e.hp>0);
-  const finalAlive=this.entities.some(e=>e.type==='boss'&&e.name==='Warlord Samurai'&&e.hp>0);
-  if(!enemyBases.length&&(this.mission.id!==4||(this.samuraiSpawned&&!finalAlive))){this.phase='victory';this.emit('victory');}
+  if(!enemyBases.length&&!this.missionBoss&&(!this.banner||this.banner.bossCountdown)){
+   this.banner={bossCountdown:true,detail:`${BOSSES[this.mission.bosses[0]].name.toUpperCase()} INBOUND · ${Math.ceil(this.bossTimer)}s`,t:1};
+  }
+  if(!enemyBases.length&&this.missionBoss?.hp<=0){this.phase='victory';this.emit('victory');}
   if(!this.entities.some(e=>e.type==='base'&&e.team>0&&e.hp>0)){this.phase='defeat';this.reason='Your headquarters have fallen.';this.emit('defeat');}
   // Bound debris only. A large army must never evict a live headquarters.
   const wrecks=this.entities.filter(e=>e.hp<=0&&!e.departed&&this.time-(e.deadAt??0)<6).slice(-60);
@@ -169,6 +174,7 @@ export class Game {
    target=rearContact(e,candidates)??target;
   const sighting=!target&&(e.cooldown<=0||e.attack)?spottedContact(this,e,targets):null;
   if(sighting)target=sighting.target;
+  if(e.patternFight){updateBossPattern(this,e,target,dt);return;}
   if(e.duel){updateSamurai(this,e,target,dt);return;}
   if(e.role==='medic'&&this.updateMedic(e,targets,dt))return;
   if(e.role==='sapper'&&this.updateSapper(e,target,dt))return;
@@ -400,16 +406,18 @@ export class Game {
   if(this.mission.id===2)dispatchRepairTruck(this,dt,bases);
   updateReserves(this,dt,bases);
   this.updateCounterattacks(dt,bases);
-  const needsSamurai=this.mission.id===4&&!this.samuraiSpawned;
-  if(this.bossTimer<=0&&(bases.length||needsSamurai)){
-   // Repeat the mission's roster, with at most one boss on any front. The final
-   // Samurai remains a unique objective; other bosses keep reinforcing it.
-   const open=bases.filter(b=>!this.entities.some(e=>e.type==='boss'&&e.hp>0&&e.lane===b.lane));
-   const roster=this.mission.bosses.filter(index=>index!==6);
-   // The final objective uses the first scheduled slot, even if its HQ fell.
-   if(needsSamurai){this.spawnBoss(6);this.bossTimer=this.bossInterval();}
-   else if(open.length&&roster.length){const index=roster[this.bossCursor%roster.length],base=open[this.bossCursor%open.length];this.spawnBoss(index,base.lane);this.bossCursor++;this.bossTimer=this.bossInterval();}
-   else this.bossTimer=6;
+  if(this.bossTimer<=0&&(bases.length||!this.missionBoss)){
+   const open=bases.filter(base=>!this.entities.some(e=>e.type==='boss'&&e.hp>0&&e.lane===base.lane));
+   if(!this.missionBoss){
+    const front=open.find(b=>b.lane===this.player.lane)??open[0];
+    this.spawnBoss(this.mission.bosses[0],front?.lane??this.player.lane);
+    this.bossTimer=this.bossInterval();
+   }else if(open.length){
+    const roster=this.mission.bosses.length===1?this.mission.bosses:this.mission.bosses.slice(1);
+    const cursor=this.bossCursor++;
+    this.spawnBoss(roster[cursor%roster.length],open[cursor%open.length].lane);
+    this.bossTimer=this.bossInterval();
+   }else this.bossTimer=6;
   }
  }
  bossInterval(){return 150;}
@@ -605,6 +613,7 @@ export class Game {
  hit(e,amount,shot){
   if(amount<=0)return 0;
   if(shot.lane!=null&&e.lane!==shot.lane)return 0;
+  if(e.patternFight&&shot.team>0&&shot.shooter!=='player')amount*=supportArmor(e);
   if(e.role==='shield'&&e.guard&&(shot.vx??0)*e.facing<0&&['pistol','rifle','shotgun','heavy-bullet','hybrid'].includes(shot.kind)){
    e.shieldCharge=(e.shieldCharge??150)-amount;amount*=.18;this.spark(e.x+e.facing*e.w*.42,e.y-e.h*.52,'#caefff',5);this.emit('ricochet');
    if(e.shieldCharge<=0){e.guard=false;e.shieldBroken=3;e.shieldCharge=0;this.toast('GUARD BROKEN',e.x,e.y-e.h-18,'#b9e7ff');}

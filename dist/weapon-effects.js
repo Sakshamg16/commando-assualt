@@ -64,6 +64,14 @@ export function drawImpact(c,hit){
 export function drawProjectile(c,b){
  if(b.doorGrenade){drawDoorGrenade(c,b);return;}
  const age=b.age||0,a=Math.atan2(b.vy,b.vx),friendly=b.team>0;c.save();c.translate(b.x,b.y);c.rotate(a);
+ if(b.kind==='iceShard'||b.kind==='ember'){
+  const ice=b.kind==='iceShard';
+  c.shadowColor=ice?'#6de5ff':'#ff7a26';c.shadowBlur=8;
+  c.fillStyle=ice?'#9edbed':'#fc7b24';c.strokeStyle=ice?'#e2faff':'#ffd18b';c.lineWidth=1.5;
+  c.beginPath();c.moveTo(8,0);c.lineTo(-3,-5);c.lineTo(ice?-17:-21,1);c.lineTo(-4,4);c.closePath();c.fill();c.stroke();
+  c.shadowBlur=0;c.fillStyle=ice?'#f1ffff':'#fff3b2';c.fillRect(-7,-1,12,2);
+  c.restore();return;
+ }
  if(art['siege-effects']&&(['rocket','cannon','bomb'].includes(b.kind)||b.kind==='grenade'&&b.projectileSprite!=null)){
   const index=b.projectileSprite??(b.kind==='cannon'?0:b.kind==='bomb'?3:b.weapon==='marrugo'?1:2);
   const width=[32,29,43,53][index],r=rectFor('siege-effects',index),height=width*(r[3]-r[1])/(r[2]-r[0]);

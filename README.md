@@ -1,6 +1,6 @@
 # Commando Assault
 
-An unofficial fan game inspired by *Commando Assault*, the Flash game on Miniclip. Across five side-scrolling missions, you fight alongside the troops you deploy, collect weapons and push through enemy towers to reach their headquarters. This version runs in a desktop browser with new sprites, music and sound effects.
+An unofficial fan game inspired by *Commando Assault*, the Flash game on Miniclip. Across five side-scrolling missions, you fight alongside the troops you deploy, collect weapons and push through enemy towers to destroy their headquarters and defeat each mission’s boss. This version runs in a desktop browser with new sprites, music and sound effects.
 
 | Volcanic Siege | Warlord Samurai |
 | :---: | :---: |

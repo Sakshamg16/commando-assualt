@@ -109,6 +109,11 @@ export class AudioEngine {
   else if(e.type==='outriderRev'){this.tone(64,.52,'sawtooth',.16,t,this.fxBus,145);}
   else if(e.type==='outriderCharge'){this.tone(150,.3,'sawtooth',.13,t,this.fxBus,85);}
   else if(e.type==='outriderSkid'){this.hiss(.22,.19,1800,t);}
+  else if(e.type==='bossWindup'){
+   if(e.kind==='sling'){this.tone(580,.48,'sine',.19,t,this.fxBus,1090);this.hiss(.18,.12,2200,t+.23);}
+   if(e.kind==='doom'){this.tone(92,.24,'triangle',.32,t,this.fxBus,47);this.tone(92,.24,'triangle',.32,t+.31,this.fxBus,47);}
+   if(e.kind==='hell'){this.hiss(.48,.23,670,t);this.tone(70,.53,'sawtooth',.14,t,this.fxBus,175);}
+  }
   else if(e.type==='frostPrime'){this.tone(640,.5,'sine',.19,t,this.fxBus,1090);}
   else if(e.type==='frostSpray'){this.hiss(.68,.25,2400,t);}
   else if(e.type==='frostBreak'){this.hiss(.21,.24,3500,t);this.tone(1320,.12,'triangle',.15,t,this.fxBus,450);}

@@ -1,0 +1,136 @@
+// World-space marks drive both the warning art and the hit tests.
+import {WORLD_WIDTH} from './data.js';
+
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const settings={
+ sling:{windup:1.05,rest:1.75},
+ doom:{windup:.95,rest:1.55},
+ hell:{windup:1.15,rest:1.3},
+};
+
+export function startBossPattern(boss,kind){
+ if(settings[kind])boss.patternFight={kind,stage:'approach',timer:.75,beat:0,marks:[],hit:new Set()};
+}
+
+// The siege bosses shelter from troop volleys between recovery windows.
+// The commando's manually aimed fire can keep pressure on them throughout.
+export function supportArmor(e){
+ const s=e.patternFight;
+ if(s?.stage==='recover')return 1;
+ if(s?.kind==='doom')return .16;
+ if(s?.kind==='hell')return .5;
+ return 1;
+}
+
+function targetsOnFront(g,e){
+ return [...g.entities,g.player].filter(t=>t.team!==e.team&&t.hp>0&&t.lane===e.lane&&t.type!=='hazard');
+}
+function strike(g,e,t,kind,scale){
+ return g.hit(t,e.damage*g.difficulty.damage*scale,{kind,team:e.team,lane:e.lane,shooter:'boss',
+  x:t.x,y:t.y-14,knockX:t.x-e.x,structure:.55});
+}
+function ice(g,e,s){
+ const x=s.marks[s.shot];
+ g.spark(x,g.ground(x,e.lane)-13,'#adeaff',13);
+ for(const t of targetsOnFront(g,e)){
+  if(t.air||Math.abs(t.x-x)>52+t.w*.35||t.y<g.ground(t.x,e.lane)-58)continue;
+  if(strike(g,e,t,'frost',1.45)>0 && (t.type==='unit'||t.type==='player') && !(t.thawUntil>g.time)){
+   t.frozenUntil=g.time+.65;t.thawUntil=t.frozenUntil+2;
+  }
+ }
+}
+
+function sweep(g,e,s,dt){
+ const before=s.waveX;
+ s.waveX+=e.facing*345*dt;
+ for(const t of targetsOnFront(g,e)){
+  if(t.air||t.y<g.ground(t.x,e.lane)-42||s.hit.has(t.id))continue;
+  if(t.x+t.w*.4<Math.min(before,s.waveX)-19||t.x-t.w*.4>Math.max(before,s.waveX)+19)continue;
+  strike(g,e,t,'shockwave',1.48);s.hit.add(t.id);
+ }
+}
+function barrel(g,e){
+ const angle=e.aim,muzzle=g.muzzle(e);
+ g.addBullet({...muzzle,angle,speed:495,range:e.range+130,kind:'cannon',splash:45,projectileSprite:0,
+  team:e.team,lane:e.lane,shooter:'boss',damage:e.damage*g.difficulty.damage*1.04,structure:.65});
+ e.flash=.13;e.recoil=1;e.lastShotKind='cannon';
+}
+function ignite(g,e,s){
+ const x=s.marks[s.shot],floor=g.ground(x,e.lane);
+ g.spark(x,floor-28,'#ffbc60',15);
+ for(const t of targetsOnFront(g,e)){
+  if(Math.abs(t.x-x)>45+t.w*.34||t.y<floor-200)continue;
+  strike(g,e,t,'flame',2.3);
+ }
+}
+function arm(g,e,s,t){
+ const dir=t.x>=e.x?1:-1;
+ e.facing=dir;s.shot=0;s.hit.clear();s.mark=clamp(t.x,80,WORLD_WIDTH-80);
+ s.stage='warn';s.timer=settings[s.kind].windup;s.beat++;
+ const floor=g.ground(s.mark,e.lane);
+ if(s.kind==='sling'){
+  s.marks=[s.mark,s.mark+dir*95];
+  if(e.hp<e.maxHp*.5)s.marks.push(s.mark-dir*95);
+ }else if(s.kind==='doom'){
+  s.waveX=e.x+dir*e.w*.38;s.marks=[s.waveX,s.waveX+dir*(e.range+70)];
+  s.bearing=g.entityAim(e,{x:t.x,y:floor-46,h:40});
+  e.aim=s.bearing;
+ }else{
+  // A double row of vents fires from outside in, leaving one boot-width gap.
+  const offsets=s.beat%2===1?[-182,182,-65,65]:[182,-182,65,-65];
+  s.marks=offsets.map(dx=>clamp(s.mark+dx,22,WORLD_WIDTH-22));
+  if(e.hp<e.maxHp*.5)s.marks.push(s.mark);
+ }
+ if(g.player.lane===e.lane&&Math.abs(e.x-g.player.x)<900)g.emit('bossWindup',{kind:s.kind});
+}
+
+export function updateBossPattern(g,e,t,dt){
+ const s=e.patternFight;
+ s.timer-=dt;s.glow=Math.max(0,(s.glow||0)-dt);
+ if(s.kind==='hell')e.y=g.ground(e.x,e.lane)-115+Math.sin(g.time*1.7)*9;
+ if(s.stage==='recover'){
+  if(s.timer<=0){s.stage='approach';s.timer=0;}
+  return;
+ }
+ if(s.stage==='approach'){
+  if(!t){e.vx=-e.speed;e.x=clamp(e.x+e.vx*dt,70,WORLD_WIDTH-70);}
+  if(!e.air)e.y=g.ground(e.x,e.lane);
+  if(t&&s.timer<=0)arm(g,e,s,t);
+  return;
+ }
+ if(s.timer>0&&s.stage==='warn')return;
+ if(s.stage==='warn'){
+  s.stage='fire';s.timer=0;
+  if(s.kind==='sling'&&s.marks.length===3){
+   // The returning fracture sequence opens with an overhead shard. Staying low
+   // clears its path while one sideways step clears the returning ice.
+   const x=e.x+e.facing*e.w*.35,y=g.ground(x,e.lane)-108;
+   g.addBullet({x,y,angle:e.facing<0?Math.PI:0,speed:310,range:e.range+70,team:e.team,
+    lane:e.lane,shooter:'boss',kind:'iceShard',damage:e.damage*g.difficulty.damage*1.7,structure:.35});
+  }
+ }
+ if(s.kind==='doom'){
+  sweep(g,e,s,dt);
+  if(s.timer<=0 && s.shot<2){
+   e.aim=s.bearing;
+   barrel(g,e);s.shot++;s.timer=.76;
+  }
+  if((s.waveX-s.marks[1])*e.facing<0)return;
+ }else{
+  if(s.timer>0)return;
+  if(s.kind==='sling')ice(g,e,s);else ignite(g,e,s);
+  s.lastX=s.marks[s.shot];s.glow=.35;s.shot++;
+  if(s.kind==='hell'&&s.shot===2){
+   // The mouth opens on the second vent. A short aimed fan crosses the retreat
+   // route while the remaining vents erupt at their original marks.
+   const muzzle=g.muzzle(e),angle=Math.atan2(g.ground(s.mark,e.lane)-42-muzzle.y,s.mark-muzzle.x);
+   for(const offset of [-.15,0,.15]){
+    g.addBullet({...muzzle,angle:angle+offset,speed:290,range:e.range+150,team:e.team,lane:e.lane,
+     shooter:'boss',kind:'ember',damage:e.damage*g.difficulty.damage*2.4,structure:.45});
+   }
+   e.flash=.14;e.lastShotKind='flame';e.aim=angle;
+  }
+  if(s.shot<s.marks.length){s.timer=s.kind==='sling'?.38:.32;return;}
+ }
+ s.stage='recover';s.timer=settings[s.kind].rest;
+}

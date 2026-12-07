@@ -80,6 +80,28 @@ On Regular and Veteran, eligible forts can release one local reserve section beh
 
 Run `node scripts/regular-balance.mjs` for the 40 paired runs, or append a mission number to compare one stage. The existing `npm run balance:check` also exercises Recruit, Veteran, solo play and an unattended army. [Encounter regression tests](../tests/front-defense.test.mjs)
 
+### Five mission bosses
+
+The first scheduled arrival at 2:30 is the named boss for that mission. Clearing every enemy headquarters early displays its countdown. Winning also requires defeating that boss. If the fight continues for another 2:30, reinforcements can arrive on a free front.
+
+The isolated Regular benchmark runs each encounter on 24 seeds with two player strategies. Both use 500 HP, an Avenger with replenished ammunition and ordinary movement, weapon and collision code at 60 Hz. Each fight ends on the first death. Both strategies adjust their distance and fire. The second also reads attack warnings, dodges and aims at the Samurai's exposed port during recovery. Each table entry is a mean across the same 24 seeds. [Run the benchmark with `npm run balance:bosses`](../scripts/boss-balance.mjs)
+
+| Mission boss | HP lost with body aim | HP lost reading attacks | Clear time reading attacks |
+| --- | ---: | ---: | ---: |
+| Armored Helicopter | 29.4 | 28.5 | 7.8 s |
+| Sling Raider | 155.8 | 36.3 | 11.1 s |
+| Doomtraxx | 157.0 | 120.7 | 15.2 s |
+| Hell Bearer | 302.5 | 156.4 | 24.4 s |
+| Warlord Samurai | 500.0 | 397.9 | 30.3 s |
+
+Reading the patterns cleared all 120 encounters. Body aim cleared the first four bosses on all seeds and lost all 24 Samurai duels. The benchmark checks increasing health loss separately for each strategy. It also checks increasing clear times for the player reading the patterns.
+
+In a full mission, troops fight on multiple fronts, the player can collect supplies and the boss can take hits before the player arrives. Doomtraxx and Hell Bearer resist allied volleys while attacking and expose their armor during recovery. Direct player shots can damage them throughout. The campaign check records each required boss's name, front, lifetime and defeat in `artifacts/balance-report.json`. [Campaign verification](../scripts/verify-balance.mjs)
+
+Across 40 campaign runs on the final settings, the army-supported player cleared 10/10 on Recruit, 10/10 on Regular and 8/10 on Veteran. All five solo and all five unattended Regular runs ended in defeat. Army strength and position can shorten a particular fight. On the same two supported Regular seeds, Hell Bearer survived 7.9 and 50.1 seconds after arrival.
+
+A separate 40-run Regular comparison paired the two campaign movement policies on four seeds per mission. The evasive player cleared all 20 missions and lost a mean of 4.17, 5.12, 5.58, 7.49 and 7.81 health bars across the respective missions, counting damage recovered with food or a respawn. The four-seed result measures this scripted strategy. [Paired Regular playthroughs](../scripts/regular-balance.mjs)
+
 ## Earlier releases
 
 Verified 15 September 2026. Run `npm test`, `npm run check` and `npm run balance:check` from the project directory.

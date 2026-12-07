@@ -77,13 +77,14 @@ export function fortificationStats(mission,tier,hq=false){
  const hp=(6200+mission*1650)*[1,1.14,1.32,1.72][tier];
  return {damage:Math.round(hq?damage*1.42:damage),hp:Math.round(hq?(28500+mission*8800):hp)};
 }
+// The first boss is the mission objective. The remaining slots rotate on later arrivals.
 const mission=(id,name,setting,lanes,money,loadout,bosses,color,brief)=>({id,name,setting,lanes,money,loadout,bosses,color,brief});
 export const MISSIONS=[
- mission(0,'Mission 1','Grassland Front',1,20000,['barreti','sg200','poncho','nayberg','alx'],[0],'#b4a163','Break through the forward barbettes. Deploy reinforcements and destroy the enemy headquarters. When an outrider lowers his pennant, jump or fire a burst to make him skid.'),
- mission(1,'Mission 2','Frozen Front',2,30000,['cult','stingfire','poncho','maisto','alx'],[0,1,2],'#a5c3d0','Two fronts, two headquarters. Jump the cryo spray. Shoot the exposed coolant tank or break the ice around an ally’s treads.'),
- mission(2,'Mission 3','Military Complex',3,65000,['defender','catcher','pa4514','moonshadow','dragon'],[0,1,2,3],'#83a4a6','Intercept repair trucks on the map. Follow an engineer’s cable to its projector to drop the shield. When two rocket marks appear, move into the gap.'),
- mission(3,'Mission 4','Volcanic Siege',3,75000,['desert','mk150','pa4514','marrugo','dragon'],[0,1,3,4,5],'#e18f57','Take all three strongholds. Shoot the glowing slag while it is over the enemy. Watch which rocket mark fills first before you cross.'),
- mission(4,'Final Battle','The Last Stronghold',1,75000,['desert','avenger','double','dominator','dragon'],[2,3,6],'#c3a5c1','Cryo tanks advance under cinder fire. A broadcasting tower directs mortar fire behind your tanks. Break its signal or move at the lock. Dodge the Samurai’s sweep and fire into the open port.'),
+ mission(0,'Mission 1','Grassland Front',1,20000,['barreti','sg200','poncho','nayberg','alx'],[0],'#b4a163','Break through the forward barbettes. Jump or interrupt an outrider’s charge. Move out of the Armored Helicopter’s grenade marks and bring down its crew.'),
+ mission(1,'Mission 2','Frozen Front',2,30000,['cult','stingfire','poncho','maisto','alx'],[1,0],'#a5c3d0','Two fronts, two headquarters. Shoot the ice off allied treads. Jump Sling Raider’s blue fractures. When its tail flashes and the ice doubles back, stay low and move sideways.'),
+ mission(2,'Mission 3','Military Complex',3,65000,['defender','catcher','pa4514','moonshadow','dragon'],[2,3,1],'#83a4a6','Intercept repair trucks and shoot shield projectors. Jump Doomtraxx’s ground wave between cannon shots. When its armor lights go dark, your army can hit it at full strength.'),
+ mission(3,'Mission 4','Volcanic Siege',3,75000,['desert','mk150','pa4514','marrugo','dragon'],[5,4,3],'#e18f57','Take all three strongholds. Shoot the glowing slag while it is over the enemy. Cross after the first rocket barrage. Hell Bearer ignites its vents from the outside in. Save room for the final eruption.'),
+ mission(4,'Final Battle','The Last Stronghold',1,75000,['desert','avenger','double','dominator','dragon'],[6,2,3],'#c3a5c1','Cryo tanks advance under cinder fire. A broadcasting tower directs mortar fire behind your tanks. Break its signal or move at the lock. Dodge the Samurai’s sweep and fire into the open port.'),
 ];
 export const DIFFICULTY={
  recruit:{name:'Recruit',enemy:.55,income:1.35,damage:.35,hitGrace:.3,wave:1.5},

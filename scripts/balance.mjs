@@ -20,7 +20,8 @@ export function playMission(mission,{difficulty='regular',army=true,seed=91,maxT
    const fronts=living.filter(e=>e.type==='base'&&e.team<0).map(base=>({lane:base.lane,advance:Math.max(0,...allies.filter(e=>e.lane===base.lane&&!e.air).map(e=>e.x))+allies.filter(e=>e.lane===base.lane).length*60}));
    fronts.sort((a,b)=>b.advance-a.advance);focusLane=fronts[0]?.lane||0;lastFront=g.time;
   }
-  const desiredLane=!currentBase?(living.find(e=>e.type==='base'&&e.team<0)?.lane||0):army?focusLane:p.lane;
+  const bossOnly=g.missionBoss?.hp>0&&!living.some(e=>e.type==='base'&&e.team<0);
+  const desiredLane=bossOnly?g.missionBoss.lane:!currentBase?(living.find(e=>e.type==='base'&&e.team<0)?.lane||0):army?focusLane:p.lane;
   let enemy=living.filter(e=>e.team<0&&e.lane===p.lane&&Math.abs((e.y-e.h*.5)-(p.y-35))<260).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
   if(army&&g.time-lastDeploy>3){
    let chosen=-1;
@@ -83,7 +84,10 @@ export function playMission(mission,{difficulty='regular',army=true,seed=91,maxT
  }
  const duel=samurai?{arrival:samurai.duel.arrival,secondsToDefeat:samurai.hp<=0?Math.round((samurai.deadAt-samurai.duel.arrival)*10)/10:null,
   completedSweeps:[...samurai.duel.completed]}:null;
- return {difficulty,army,duel,...g.snapshot(),mission:mission+1,lives:g.lives,healthBarsLost:+healthLost.toFixed(2),lowHealthSeconds:Math.round(lowHealthSeconds),reason:g.reason||null,armyDamagePercent:Math.round(100*g.stats.armyDamage/Math.max(1,g.stats.damage))};
+ const signature=g.missionBoss;
+ const bossFight=signature?{name:signature.name,front:signature.lane+1,defeated:signature.hp<=0,
+  seconds:+((signature.deadAt??g.time)-signature.arrivedAt).toFixed(1)}:null;
+ return {difficulty,army,duel,bossFight,...g.snapshot(),mission:mission+1,lives:g.lives,healthBarsLost:+healthLost.toFixed(2),lowHealthSeconds:Math.round(lowHealthSeconds),reason:g.reason||null,armyDamagePercent:Math.round(100*g.stats.armyDamage/Math.max(1,g.stats.damage))};
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
  const difficulty=process.argv[2]||'regular',army=process.argv[3]!=='solo';
