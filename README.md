@@ -2,6 +2,13 @@
 
 An unofficial fan game inspired by *Commando Assault*, the Flash game on Miniclip. Across five side-scrolling missions, you fight alongside the troops you deploy, collect weapons and push through enemy towers to reach their headquarters. This version runs in a desktop browser with new sprites, music and sound effects.
 
+| Volcanic Siege | Warlord Samurai |
+| :---: | :---: |
+| [![The commando and allied gunships fire on a rocket tower against a volcanic sunset.][siege]][siege] | [![The horned Warlord Samurai hovers above allied infantry and tanks in the snow.][samurai]][samurai] |
+
+[siege]: docs/screenshots/volcanic-siege.webp
+[samurai]: docs/screenshots/warlord-samurai.webp
+
 ## Play locally
 
 Install [Node.js](https://nodejs.org/) 20.11 or newer, then run:
