@@ -39,3 +39,7 @@ The requested eight identities yielded seven rows. Six rows consistently match J
 Built-in ImageGen produced the character sheet used for the rider, cryo tank, engineer and cinder launcher. Each row contains three poses. The game anchors each row at a shared scale and animates its equipment during combat. [Character sheet](../../dist/assets/front-specialists.png) · [Generation prompt](front-specialists.txt)
 
 A second sheet supplies the rotating slag, portable projector, tread ice and burning patches. The six transparent crops are packed into a smaller runtime texture. [Effects sheet](../../dist/assets/specialist-effects.png) · [Generation prompt](specialist-effects.txt)
+
+## Armored Helicopter
+
+The helicopter sheet contains the open cabin, a seated door gunner and a grenade launcher. Both gunners use the same painted parts so their weapons can aim and recoil independently. The game draws the rotating blades over the hull. [Sprite sheet](../../dist/assets/helicopter-crew.png) · [Generation prompt](helicopter-crew.txt)

@@ -56,6 +56,12 @@ The 40 campaign checks passed. In ten supported runs per difficulty, the scripte
 
 All four encounters were inspected with the game renderer. A browser practice run on Frozen Front loaded the new sprite sheets, deployed medium tanks on both fronts and reached a cryo tank in combat.
 
+### Armored Helicopter
+
+The 60 Hz encounter tests check both launcher positions, alternating fire, arcing trajectories and a committed four-round salvo. A stationary pair of allied troops takes splash damage, a moving player can escape, and troops on the adjacent front keep their health. The flight test follows a full change of direction in each direction and checks acceleration and bank on every frame. [Encounter tests](../tests/helicopter.test.mjs)
+
+A local browser encounter recorded four launches in 153 frames. An advancing allied tank fell from 3,053 to 2,925 HP. The browser rendered the open cabin and its crew without console errors. The 40 campaign simulations also met the existing participation and difficulty checks across all five missions.
+
 ## Earlier releases
 
 Verified 15 September 2026. Run `npm test`, `npm run check` and `npm run balance:check` from the project directory.

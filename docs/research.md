@@ -13,6 +13,8 @@ Research date: 14 September 2026. The user confirmed **Commando Assault**, not C
 
 ## Campaign reference mapping
 
+The Mission 1 helicopter shows its left-facing cockpit and open troop bay as the ground army moves underneath. Two troopers fire from the cabin. The recreation keeps that side visible as the helicopter drifts and uses an authored four-grenade salvo aimed at one patch of ground. [Original helicopter encounter, 1:54](https://www.youtube.com/watch?v=W-mOaYlAmWo&t=114s)
+
 | Mission | Setting | Fronts | Starting funds |
 | --- | --- | --- | --- |
 | 1 | Grassland battlefield, pink/purple sky and ochre earth | 1 | 20,000 |

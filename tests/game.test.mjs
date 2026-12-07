@@ -95,7 +95,7 @@ test('basic guns cannot damage towers from outside their return-fire range',()=>
 });
 
 test('enemy bullets never home and wind-up fixes the burst aim before the player dodges',()=>{
- const g=new Game().start();const e=g.spawnBoss(0);e.x=g.player.x+320;e.y=g.player.y-140;e.cooldown=0;g.entities=[e];
+ const g=new Game().start();const e=g.spawnBoss(3);e.x=g.player.x+320;e.y=g.player.y-140;e.cooldown=0;g.entities=[e];
  g.updateEntity(e,[g.player],1/60);assert.ok(e.attack);const locked=e.attack.angle;
  g.player.x-=200;g.player.y-=100;
  for(let n=0;n<48;n++)g.updateEntity(e,[g.player],1/60);

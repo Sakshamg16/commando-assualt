@@ -53,7 +53,7 @@ export const UNITS=[
 // Reinforcements can hold a front under sustained turret fire. These values apply to both armies.
 UNITS.forEach(u=>{u.hp=Math.round(u.hp*1.85);u.w=Math.round(u.w*1.18);u.h=Math.round(u.h*(u.sprite<0?1.4:1.18));if(u.sprite>=2)u.damage=Math.round(u.damage*1.4);if(['armored','medium','heavy'].includes(u.id))u.range+=90;});
 export const BOSSES=[
- {id:'helicopter',name:'Armored Helicopter',sprite:8,hp:3600,w:235,h:138,speed:34,range:600,damage:35,rate:.18,air:true},
+ {id:'helicopter',name:'Armored Helicopter',sprite:8,hp:3600,w:235,h:96,speed:34,range:600,damage:82,rate:2.05,splash:76,air:true},
  {id:'sling',name:'Sling Raider',sprite:9,hp:4800,w:233,h:138,speed:28,range:490,damage:90,rate:.5,splash:60},
  {id:'doom',name:'Doomtraxx',sprite:10,hp:6200,w:258,h:151,speed:21,range:630,damage:160,rate:.85,splash:85},
  {id:'robot',name:'Machinegun Robot',sprite:11,hp:5300,w:180,h:175,speed:28,range:550,damage:34,rate:.12,air:true},

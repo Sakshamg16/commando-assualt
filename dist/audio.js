@@ -116,6 +116,10 @@ export class AudioEngine {
   else if(e.type==='slagLoad'){this.tone(83,.37,'triangle',.21,t,this.fxBus,146);}
   else if(e.type==='slagLaunch'){this.hiss(.23,.25,670,t);this.tone(160,.27,'sawtooth',.16,t,this.fxBus,44);}
   else if(e.type==='slagCrack'){this.hiss(.13,.25,1700,t);this.tone(220,.16,'triangle',.17,t,this.fxBus,80);}
+  else if(e.type==='doorGrenade'){
+   this.tone(145,.18,'triangle',.43,t,this.fxBus,38);
+   this.hiss(.09,.33,1350,t);this.tone(520,.045,'square',.1,t+.06,this.fxBus,170);
+  }
   else if(e.type==='mortarLock'){
    this.tone(770,.07,'square',.13,t,this.fxBus,510);
    this.tone(365,.13,'triangle',.29,t+.085,this.fxBus,245);

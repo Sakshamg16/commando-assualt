@@ -1,3 +1,4 @@
+import {drawDoorGrenade} from './helicopter-art.js';
 // Timing and silhouettes follow the observed Flash weapon families. These are
 // original Canvas effects, not frames copied from the reference recording.
 import {art,drawSprite,rectFor} from './assets.js';
@@ -61,6 +62,7 @@ export function drawImpact(c,hit){
 }
 
 export function drawProjectile(c,b){
+ if(b.doorGrenade){drawDoorGrenade(c,b);return;}
  const age=b.age||0,a=Math.atan2(b.vy,b.vx),friendly=b.team>0;c.save();c.translate(b.x,b.y);c.rotate(a);
  if(art['siege-effects']&&(['rocket','cannon','bomb'].includes(b.kind)||b.kind==='grenade'&&b.projectileSprite!=null)){
   const index=b.projectileSprite??(b.kind==='cannon'?0:b.kind==='bomb'?3:b.weapon==='marrugo'?1:2);

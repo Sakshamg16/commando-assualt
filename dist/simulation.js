@@ -1,3 +1,4 @@
+import {crewFlight,updateHelicopter,fireDoorGrenade} from './helicopter.js';
 import {specialistFormation,updateSpecialist,updateDevices,shootableDevice,activeDevice,deviceImpact,interruptRider} from './specialists.js';
 import {samuraiPort,portContact,updateSamurai} from './samurai.js';
 import {WEAPON_MAP, UNITS, BOSSES, MISSIONS, DIFFICULTY, WORLD_WIDTH, FORT_LAYOUT, ENEMIES, LANE_HEIGHT, DOUBLE_TAP_WINDOW, GRAVITY, INVENTORY_SIZE, ENEMY_FORMATIONS, TOWER_ATTACKS, ALLIED_ARMOR_DAMAGE, CAMPAIGN_THREAT, fortificationStats} from './data.js';
@@ -87,7 +88,9 @@ export class Game {
   this.entities.push(e);return e;
  }
  spawnEnemyVariant(index,lane=0,x=WORLD_WIDTH-200){const u=ENEMIES[index];const e={...u,id:this.nextId++,type:'unit',sprite:-2,team:-1,x,y:this.ground(x,lane)-(u.air?u.airHeight:0),lane,hp:u.hp*this.difficulty.enemy*this.threat.hp,maxHp:u.hp*this.difficulty.enemy*this.threat.hp,damage:Math.round(u.damage*this.threat.damage),cooldown:.5,facing:-1,frame:0,flash:0,vx:0,crouch:u.role==='raider',mineCooldown:.5};this.entities.push(e);return e;}
- spawnBoss(index,lane=0){const b=BOSSES[index],hp=Math.round(b.hp*this.difficulty.enemy*this.threat.bossHP);const e={...b,id:this.nextId++,type:'boss',bossIndex:index,w:b.w*1.5,h:b.h*1.5,damage:Math.round(b.damage*this.threat.bossDamage),team:-1,x:WORLD_WIDTH-360,y:this.ground(WORLD_WIDTH-360,lane)-(b.air?130:0),lane,hp,maxHp:hp,cooldown:1.8,facing:-1,frame:0,flash:0,vx:0,unitIndex:-1};this.entities.push(e);this.bossCount++;if(index===6){
+ spawnBoss(index,lane=0){const b=BOSSES[index],hp=Math.round(b.hp*this.difficulty.enemy*this.threat.bossHP);const e={...b,id:this.nextId++,type:'boss',bossIndex:index,w:b.w*1.5,h:b.h*1.5,damage:Math.round(b.damage*this.threat.bossDamage),team:-1,x:WORLD_WIDTH-360,y:this.ground(WORLD_WIDTH-360,lane)-(b.air?130:0),lane,hp,maxHp:hp,cooldown:1.8,facing:-1,frame:0,flash:0,vx:0,unitIndex:-1};this.entities.push(e);this.bossCount++;
+  if(b.id==='helicopter')e.flight=crewFlight();
+  if(index===6){
    this.samuraiSpawned=true;
    e.duel={stage:'advance',phase:1,timer:.35,bearing:Math.PI,shot:0,completed:[0,0],arrival:this.time};
   }this.banner={text:b.name.toUpperCase(),detail:`ENEMY BOSS INBOUND · FRONT ${lane+1}`,t:3};this.emit('bossArrival',{lane,boss:index});return e;}
@@ -143,6 +146,7 @@ export class Game {
  }
  updateEntity(e,targets,dt){
   e.cooldown-=dt;e.flash=Math.max(0,e.flash-dt);e.recoil=Math.max(0,(e.recoil||0)-dt*7);e.shotAge=(e.shotAge??10)+dt;e.hurt=Math.max(0,(e.hurt||0)-dt);e.frame=(e.frame||0)+dt*9;e.vx=0;
+  if(e.flight){updateHelicopter(this,e,targets,dt);return;}
   if(e.specialist){updateSpecialist(this,e,targets,dt);return;}
   if(e.role==='repair'){moveRepairTruck(this,e,dt);return;}
   if(e.role==='mine'){this.updateMine(e,targets,dt);return;}
@@ -488,6 +492,7 @@ export class Game {
   this.bullets.push(b);return b;
  }
  fireEntity(e,target,lockedAngle=null,shot=0){
+  if(e.flight){fireDoorGrenade(this,e,target,shot);return;}
   if(e.melee){if(this.canEngage(e,target)){e.flash=.16;this.hit(target,e.damage*this.difficulty.damage,{team:e.team,kind:'melee',shooter:e.type});this.spark(target.x,target.y-target.h*.55,'#f0d8b0',5);if(Math.abs(e.x-this.player.x)<500)this.emit('melee');}return;}
   e.recoil=e.splash||e.type==='turret'?1:.7;e.shotAge=0;e.shotSerial=(e.shotSerial||0)+1;
   let {x,y}=this.muzzle(e);
@@ -511,7 +516,6 @@ export class Game {
    speed=510;a+=(shot-1.5)*.055;
    if(shot===0){e.boostTime=.85;e.crouch=false;e.passDir=e.facing;if(Math.abs(e.x-this.player.x)<650)this.emit('jetBoost');}
   }
-  if(e.name==='Armored Helicopter'){kind='heavy-bullet';a+=(shot-2)*.11;speed=370;}
   if(e.name==='Machinegun Robot'){kind='plasma';a+=(shot-2)*.065;speed=400;}
   if(e.name==='Crabocolypse'){kind='orb';a+=(shot-2)*.15;speed=270;splash=25;}
   if(e.name==='Hell Bearer'){kind='flame';a+=(shot-2)*.09;splash=26;}

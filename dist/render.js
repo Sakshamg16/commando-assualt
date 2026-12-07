@@ -1,3 +1,4 @@
+import {drawHelicopter} from './helicopter-art.js';
 import {drawSpecialist,drawDevice} from './specialist-art.js';
 import {samuraiPort,samuraiPattern} from './samurai.js';
 import {art,drawSprite,rectFor,drawMenu,cropSprite} from './assets.js';
@@ -70,6 +71,8 @@ export class Renderer {
     if(integrity<.94){const stage=Math.min(3,Math.floor((1-integrity)*4)),w=p.w*.62,h=p.h*.6;drawSprite(c,'siege-effects',12+stage,e.x+p.face*p.w*.04,e.y-p.h*.08,w,h,p.face<0,0,Math.min(1,(1-integrity)*4));}
     muzzleFlash(c,p.muzzle.x,p.muzzle.y,p.angle,e.lastShotKind||e.attackKind,e.flash,1.25);
    }
+  }else if(e.flight){
+   drawHelicopter(c,g,e);
   }else if(e.specialist){
    drawSpecialist(c,g,e,this.reducedMotion);
   }else if(e.sprite<0&&!e.melee){
@@ -106,7 +109,7 @@ export class Renderer {
    c.restore();
    if(rigged){const p=rigged,{gun}=vehiclePieces(e.sprite,cropSprite);c.save();c.translate(p.origin.x,p.origin.y);c.scale(p.face,1);c.rotate(p.rotation);c.drawImage(gun,-p.rig.pivot[0]*p.sx,-p.rig.pivot[1]*p.sy,p.rig.size[0]*p.sx,p.rig.size[1]*p.sy);c.restore();}
    if(!dead){const m=g.muzzle(e),a=e.aim??(e.facing>0?0:Math.PI);muzzleFlash(c,m.x,m.y,a,e.lastShotKind||e.attackKind||'cannon',e.flash,1.3);if(e.flash>0&&e.splash){c.save();c.translate(m.x,m.y);c.rotate(a);drawSprite(c,'siege-effects',8,12,21,42,42,false,0,Math.min(1,e.flash*10));c.restore();}}
-   if(!dead&&e.air){c.save();c.globalAlpha=.35;c.fillStyle='#d5e2c3';if(e.sprite===8){c.fillRect(e.x-e.w*.42,e.y-e.h+8,e.w*.84,3);}else if(e.sprite===6||e.sprite===7){c.fillStyle='#ffa341';c.beginPath();c.ellipse(e.x-e.facing*e.w*.23,e.y+1,6,9+Math.sin(g.time*45)*3,0,0,Math.PI*2);c.fill();}c.restore();}
+   if(!dead&&e.air&&(e.sprite===6||e.sprite===7)){c.save();c.globalAlpha=.35;c.fillStyle='#ffa341';c.beginPath();c.ellipse(e.x-e.facing*e.w*.23,e.y+1,6,9+Math.sin(g.time*45)*3,0,0,Math.PI*2);c.fill();c.restore();}
   }
   c.restore();
   if(dead)return;
@@ -138,7 +141,7 @@ export class Renderer {
    }
   }
   if(e.healing){const target=g.entities.find(t=>t.id===e.healing.targetId&&t.hp>0);if(target){c.save();c.strokeStyle='#92dfaacc';c.lineWidth=3;c.setLineDash([5,6]);c.lineDashOffset=-g.time*35;c.beginPath();c.moveTo(e.x,e.y-e.h*.6);c.lineTo(target.x,target.y-target.h*.5);c.stroke();c.restore();}}
-  if(e.attack&&e.attack.shot===0&&!launcherOpen(e)){const m=g.muzzle(e),charge=1-e.attack.timer/e.attack.totalWindup;
+  if(e.attack&&!e.flight&&e.attack.shot===0&&!launcherOpen(e)){const m=g.muzzle(e),charge=1-e.attack.timer/e.attack.totalWindup;
    if(e.role==='marksman'){
     const ex=m.x+Math.cos(e.attack.angle)*e.range,ey=m.y+Math.sin(e.attack.angle)*e.range;
     let fraction=1;for(const target of [...g.entities,g.player]){if(target.hp<=0||target.team===e.team||target.lane!==e.lane)continue;const hit=segmentHit(m.x,m.y,ex,ey,...hitBox(target));if(hit!==false)fraction=Math.min(fraction,hit);}
